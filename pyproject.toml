@@ -1,0 +1,13 @@
+[project]
+name = "ascend-inference"
+version = "0.1.0"
+description = "昇腾推理"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "diffusers>=0.36.0",
+    "transformers=4.57.6",
+]
+
+[project.urls]
+"Homepage" = "https://gitcode.com/leland17/ascend-inference"
