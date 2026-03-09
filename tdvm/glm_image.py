@@ -1,3 +1,4 @@
+### modified from https://modelers.cn/models/MindIE/GLM-Image
 import torch
 import argparse
 
