@@ -1,13 +1,18 @@
 [project]
 name = "ascend-inference"
 version = "0.1.0"
-description = "昇腾推理"
+description = "昇腾 NPU 模型推理能力层"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "diffusers>=0.36.0",
-    "transformers=4.57.6",
+    "requests>=2.31.0",
 ]
 
 [project.urls]
 "Homepage" = "https://gitcode.com/leland17/ascend-inference"
+
+[project.scripts]
+ascend-inference = "ascend_inference.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["ascend_inference*"]
