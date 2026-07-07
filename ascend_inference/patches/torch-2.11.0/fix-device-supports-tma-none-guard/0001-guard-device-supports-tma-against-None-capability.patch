@@ -1,0 +1,26 @@
+diff --git a/torch/utils/_triton.py b/torch/utils/_triton.py
+--- a/torch/utils/_triton.py
++++ b/torch/utils/_triton.py
+@@ -28,11 +28,17 @@
+ def _device_supports_tma() -> bool:
+     import torch
+ 
+-    return (
+-        torch.cuda.is_available()
+-        and torch.cuda.get_device_capability() >= (9, 0)
+-        and not torch.version.hip
+-    )
++    if not torch.cuda.is_available() or torch.version.hip:
++        return False
++    # On NPU (torch_npu makes `torch.cuda` available) `get_device_capability`
++    # returns None instead of a (major, minor) tuple, which would crash the
++    # `>= (9, 0)` comparison with TypeError during dynamo tracing. NPU does
++    # not support CUDA TMA anyway, so return False.
++    try:
++        cap = torch.cuda.get_device_capability()
++    except Exception:
++        return False
++    return cap is not None and cap >= (9, 0)
+ 
+ 
+ @functools.cache

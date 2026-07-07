@@ -1,0 +1,44 @@
+From e5d9c2e2d7f923392646686fa67e8294fe4202b4 Mon Sep 17 00:00:00 2001
+From: l4b4r4b4b4 <lucas.cansino@mail.de>
+Date: Tue, 3 Feb 2026 07:17:09 +0100
+Subject: [PATCH] [Bugfix][Model] Fix DeepSeek-OCR-2 chat template to use
+ correct format
+
+DeepSeek-OCR-2 models (with model_type 'deepseek_vl_v2') require a plain
+text format template, not the chat format with special tokens. This caused
+the /v1/chat/completions endpoint to return empty responses.
+
+This fix updates the config to set model_type='deepseek_ocr2' for
+DeepseekOCR2ForCausalLM architecture, which maps to template_deepseek_ocr.jinja
+(plain format). This follows the existing pattern for DeepseekOCRForCausalLM.
+
+The deepseek_ocr2 model_type is already registered in the chat template
+registry mapping to template_deepseek_ocr.jinja.
+
+Tested with unsloth/DeepSeek-OCR-2:
+- /v1/chat/completions with image: Returns correct OCR text
+- /v1/completions with text: Returns correct completions
+
+Signed-off-by: l4b4r4b4b4 <lucas.cansino@mail.de>
+---
+ vllm/transformers_utils/configs/deepseek_vl2.py | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/vllm/transformers_utils/configs/deepseek_vl2.py b/vllm/transformers_utils/configs/deepseek_vl2.py
+index 8b02a4ddd4bc..05067c04cf4f 100644
+--- a/vllm/transformers_utils/configs/deepseek_vl2.py
++++ b/vllm/transformers_utils/configs/deepseek_vl2.py
+@@ -119,8 +119,9 @@ def __init__(
+         self.candidate_resolutions = candidate_resolutions
+         self.vocab_size = self.text_config.vocab_size
+ 
+-        # update model_type for OCR model
+-        if "DeepseekOCRForCausalLM" in (
+-            self.architectures or kwargs.get("architectures", [])
+-        ):
++        # update model_type for OCR models
++        architectures = self.architectures or kwargs.get("architectures", [])
++        if "DeepseekOCRForCausalLM" in architectures:
+             self.model_type = "deepseek_ocr"
++        elif "DeepseekOCR2ForCausalLM" in architectures:
++            self.model_type = "deepseek_ocr2"

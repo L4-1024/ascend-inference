@@ -1,0 +1,17 @@
+diff --git a/mindiesd/layers/muls_add.py b/mindiesd/layers/muls_add.py
+--- a/mindiesd/layers/muls_add.py
++++ b/mindiesd/layers/muls_add.py
+@@ -72,6 +72,12 @@ def muls_add(x: torch.Tensor, y: torch.Tensor, scale: float) -> torch.Tensor:
+     return x * scale + y
+ 
+ 
+-@muls_add.register_fake
++def _register_fake_muls_add(fn):
++    if hasattr(muls_add, "register_fake"):
++        return muls_add.register_fake(fn)
++    return torch.library.register_fake("mindiesd::muls_add")(fn)
++
++
++@_register_fake_muls_add
+ def _(x: torch.Tensor, y: torch.Tensor, scale: float) -> torch.Tensor:
+     return torch.empty_like(x)

@@ -1,0 +1,36 @@
+diff --git a/sglang/srt/managers/scheduler_profiler_mixin.py b/sglang/srt/managers/scheduler_profiler_mixin.py
+--- a/sglang/srt/managers/scheduler_profiler_mixin.py
++++ b/sglang/srt/managers/scheduler_profiler_mixin.py
+@@ -29,7 +29,7 @@ if _is_npu:
+         ["profiler.ProfilerActivity.CUDA", torch_npu.profiler.ProfilerActivity.NPU],
+         ["profiler.ProfilerActivity.CPU", torch_npu.profiler.ProfilerActivity.CPU],
+     ]
+-    torch_npu._apply_patches(patches)
++    torch_npu._apply_all_patches()
+ 
+ logger = logging.getLogger(__name__)
+ 
+diff --git a/sglang/multimodal_gen/runtime/utils/profiler.py b/sglang/multimodal_gen/runtime/utils/profiler.py
+--- a/sglang/multimodal_gen/runtime/utils/profiler.py
++++ b/sglang/multimodal_gen/runtime/utils/profiler.py
+@@ -13,7 +13,7 @@ if current_platform.is_npu():
+         ["profiler.profile", torch_npu.profiler.profile],
+         ["profiler.schedule", torch_npu.profiler.schedule],
+     ]
+-    torch_npu._apply_patches(patches)
++    torch_npu._apply_all_patches()
+ 
+ logger = init_logger(__name__)
+ 
+diff --git a/sglang/srt/utils/profile_utils.py b/sglang/srt/utils/profile_utils.py
+--- a/sglang/srt/utils/profile_utils.py
++++ b/sglang/srt/utils/profile_utils.py
+@@ -22,7 +22,7 @@ if _is_npu:
+         ["profiler.ProfilerActivity.CUDA", torch_npu.profiler.ProfilerActivity.NPU],
+         ["profiler.ProfilerActivity.CPU", torch_npu.profiler.ProfilerActivity.CPU],
+     ]
+-    torch_npu._apply_patches(patches)
++    torch_npu._apply_all_patches()
+ 
+ logger = logging.getLogger(__name__)
+ 

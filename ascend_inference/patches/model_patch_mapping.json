@@ -1,0 +1,8 @@
+{
+    "MiniMax/MiniMax-M2.5": "minimax-2.5",
+    "deepseek-ai/DeepSeek-OCR-2": "deepseek-ocr2",
+    "Tencent-Hunyuan/HunyuanOCR": "hunyuan-ocr",
+    "Qwen/Qwen3.5-27B": "qwen3.5-27b",
+    "Qwen/Qwen3.5-0.8B": "qwen3.5-0.8b",
+    "Qwen/Qwen-Image-2512": "qwen-image-muls-add-register-fake"
+}

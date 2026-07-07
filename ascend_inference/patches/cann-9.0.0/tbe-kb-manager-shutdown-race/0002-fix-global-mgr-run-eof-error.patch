@@ -1,0 +1,29 @@
+--- a/utils/multiprocess_util.py
++++ b/utils/multiprocess_util.py
+@@ -64,14 +64,18 @@
+ 
+     def run(self):
+         """GlobalMgr func server"""
+-        while True:
+-            item = self.task_q.get()
+-            if item == END:
+-                break
+-            key, func, args, kwargs = item
+-            self.resource_l.acquire()
+-            self.res_d[key] = getattr(self, func)(*args, **kwargs)
+-            self.resource_l.release()
++        try:
++            while True:
++                item = self.task_q.get()
++                if item == END:
++                    break
++                key, func, args, kwargs = item
++                self.resource_l.acquire()
++                self.res_d[key] = getattr(self, func)(*args, **kwargs)
++                self.resource_l.release()
++        except (EOFError, ConnectionRefusedError, OSError):
++            # Manager server may be shut down during shutdown sequence
++            pass
+ 
+     def queue(self, *args, **kwargs):
+         """return a multiprocessing.Manager.Queue

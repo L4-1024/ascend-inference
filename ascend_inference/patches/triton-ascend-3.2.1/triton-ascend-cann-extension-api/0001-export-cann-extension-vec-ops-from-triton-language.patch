@@ -1,0 +1,36 @@
+diff --git a/triton/language/__init__.py b/triton/language/__init__.py
+--- a/triton/language/__init__.py
++++ b/triton/language/__init__.py
+@@ -125,6 +125,11 @@ from .random import (
+     randn4x,
+     uint_to_uniform_float,
+ )
++from .extra.cann.extension import (
++    extract_slice,
++    get_element,
++    insert_slice,
++)
+ 
+ __all__ = [
+     "PropagateNan",
+@@ -178,6 +183,7 @@ __all__ = [
+     "erf",
+     "exp",
+     "exp2",
++    "extract_slice",
+     "expand_dims",
+     "extra",
+     "fdiv",
+@@ -192,10 +198,12 @@ __all__ = [
+     "full",
+     "function_type",
+     "gather",
++    "get_element",
+     "histogram",
+     "inline_asm_elementwise",
+     "interleave",
+     "int1",
++    "insert_slice",
+     "int16",
+     "int32",
+     "int64",

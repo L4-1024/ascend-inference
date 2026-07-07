@@ -1,0 +1,13 @@
+diff --git a/vllm_ascend/ops/qwen2_decoder.py b/vllm_ascend/ops/qwen2_decoder.py
+--- a/vllm_ascend/ops/qwen2_decoder.py
++++ b/vllm_ascend/ops/qwen2_decoder.py
+@@ -252,6 +252,9 @@ class AscendQwen2DecoderLayer(Qwen2DecoderLayer):
+         self.self_attn = AscendQwen2Attention(config=config, layer_idx=layer_idx)
+         self.input_layernorm = AscendQwen2RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
+         self.post_attention_layernorm = AscendQwen2RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
++        # Add attention_type attribute for compatibility with AscendQwen2Model.forward()
++        # This is used to select the appropriate attention mask from causal_mask_mapping
++        self.attention_type = "full_attention"
+ 
+     def forward(
+         self,

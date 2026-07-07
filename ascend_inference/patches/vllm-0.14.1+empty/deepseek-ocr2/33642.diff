@@ -1,0 +1,18 @@
+diff --git a/vllm/transformers_utils/configs/deepseek_vl2.py b/vllm/transformers_utils/configs/deepseek_vl2.py
+index 8b02a4ddd4bc..05067c04cf4f 100644
+--- a/vllm/transformers_utils/configs/deepseek_vl2.py
++++ b/vllm/transformers_utils/configs/deepseek_vl2.py
+@@ -119,8 +119,9 @@ def __init__(
+         self.candidate_resolutions = candidate_resolutions
+         self.vocab_size = self.text_config.vocab_size
+ 
+-        # update model_type for OCR model
+-        if "DeepseekOCRForCausalLM" in (
+-            self.architectures or kwargs.get("architectures", [])
+-        ):
++        # update model_type for OCR models
++        architectures = self.architectures or kwargs.get("architectures", [])
++        if "DeepseekOCRForCausalLM" in architectures:
+             self.model_type = "deepseek_ocr"
++        elif "DeepseekOCR2ForCausalLM" in architectures:
++            self.model_type = "deepseek_ocr2"

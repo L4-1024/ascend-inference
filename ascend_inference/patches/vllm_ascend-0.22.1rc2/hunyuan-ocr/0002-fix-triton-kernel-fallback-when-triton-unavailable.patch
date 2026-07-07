@@ -1,0 +1,86 @@
+--- a/worker/block_table.py
++++ b/worker/block_table.py
+@@ -5,6 +5,7 @@
+ from vllm.v1.attention.backends.utils import PAD_SLOT_ID
+ from vllm.v1.kv_cache_interface import KVCacheGroupSpec, MambaSpec
+ from vllm.v1.utils import CpuGpuBuffer
++from vllm.triton_utils import HAS_TRITON
+ from vllm.v1.worker.block_table import _compute_slot_mapping_kernel
+ from vllm.v1.worker.cp_utils import get_total_cp_world_size
+ 
+@@ -154,7 +155,7 @@
+                 query_start_loc[1:] - query_start_loc[:-1],
+             )
+             self._compute_pcp_dcp_slot_mapping(req_indices, positions)
+-        else:
++        elif HAS_TRITON:
+             _compute_slot_mapping_kernel[(num_reqs + 1,)](
+                 num_tokens,
+                 self.max_num_batched_tokens,
+@@ -170,6 +171,66 @@
+                 PAD_ID=PAD_SLOT_ID,
+                 BLOCK_SIZE=1024,
+             )
++        else:
++            # PyTorch fallback when Triton is not available
++            self._compute_slot_mapping_pytorch(
++                num_reqs, num_tokens, query_start_loc, positions,
++                total_cp_world_size, total_cp_rank
++            )
++    
++    def _compute_slot_mapping_pytorch(
++        self,
++        num_reqs: int,
++        num_tokens: int,
++        query_start_loc: torch.Tensor,
++        positions: torch.Tensor,
++        total_cp_world_size: int,
++        total_cp_rank: int,
++    ) -> None:
++        """PyTorch fallback for _compute_slot_mapping_kernel when Triton is not available."""
++        block_table = self.block_table.gpu
++        slot_mapping = self.slot_mapping.gpu
++        block_size = self.block_size
++        max_num_tokens = self.max_num_batched_tokens
++        cp_kv_cache_interleave_size = self.cp_kv_cache_interleave_size
++        
++        # Vectorized computation for all tokens
++        # Compute request indices for each token
++        req_starts = query_start_loc[:-1]
++        req_ends = query_start_loc[1:]
++        req_lengths = req_ends - req_starts
++        
++        # Create token-to-request mapping
++        token_req_indices = torch.repeat_interleave(
++            torch.arange(num_reqs, dtype=torch.int32, device=positions.device),
++            req_lengths
++        )
++        
++        # Compute block indices and offsets
++        virtual_block_size = block_size * total_cp_world_size
++        block_indices = positions // virtual_block_size
++        virtual_block_offsets = positions - block_indices * virtual_block_size
++        
++        # Gather block numbers from block table
++        block_numbers = block_table[token_req_indices, block_indices]
++        
++        if total_cp_world_size == 1:
++            # Single-rank case (most common)
++            local_block_offsets = virtual_block_offsets // cp_kv_cache_interleave_size
++            slot_mapping[:num_tokens] = block_numbers * block_size + local_block_offsets
++        else:
++            # Multi-rank case (PCP/DCP)
++            is_local = (virtual_block_offsets // cp_kv_cache_interleave_size) % total_cp_world_size == total_cp_rank
++            local_block_offsets = (virtual_block_offsets // (total_cp_world_size * cp_kv_cache_interleave_size)) * cp_kv_cache_interleave_size + (virtual_block_offsets % cp_kv_cache_interleave_size)
++            slot_mapping[:num_tokens] = torch.where(
++                is_local,
++                block_numbers * block_size + local_block_offsets,
++                torch.tensor(PAD_SLOT_ID, dtype=slot_mapping.dtype, device=slot_mapping.device)
++            )
++        
++        # Pad remaining slots for CUDA graph compatibility
++        if num_tokens < max_num_tokens:
++            slot_mapping[num_tokens:max_num_tokens] = PAD_SLOT_ID
+ 
+     def compute_slot_mapping_draft(self, req_indices: np.ndarray, positions: np.ndarray) -> None:
+         # E.g., [0, 1, 0, 1, 2, 3, 4, 0, 1, 2]

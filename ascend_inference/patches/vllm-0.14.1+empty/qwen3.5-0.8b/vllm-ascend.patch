@@ -1,0 +1,54 @@
+diff --git a/vllm_ascend/profiling_config.py b/vllm_ascend/profiling_config.py
+index f5c25dfc..9b698ce4 100644
+--- a/vllm_ascend/profiling_config.py
++++ b/vllm_ascend/profiling_config.py
+@@ -25,10 +25,8 @@ import contextlib
+ import tempfile
+ from pathlib import Path
+ 
+-import vllm
++from vllm.version import __version__ as VLLM_VERSION
+ from vllm.logger import logger
+-
+-VLLM_VERSION = vllm.__version__
+ # Configuration file name
+ CONFIG_FILENAME = f"service_profiling_symbols.{VLLM_VERSION}.yaml"
+ 
+diff --git a/vllm_ascend/utils.py b/vllm_ascend/utils.py
+index eb88afdd..98be7f06 100644
+--- a/vllm_ascend/utils.py
++++ b/vllm_ascend/utils.py
+@@ -855,7 +855,15 @@ def is_moe_model(vllm_config: VllmConfig):
+     """Checks if the model is a MoE model by config"""
+     global _IS_MOE_MODEL
+     if _IS_MOE_MODEL is None:
+-        model_configs = vllm_config.model_config.hf_text_config.to_dict()
++        hf_text_config = vllm_config.model_config.hf_text_config
++        if hasattr(hf_text_config, 'to_dict'):
++            model_configs = hf_text_config.to_dict()
++        else:
++            # Handle SimpleNamespace object
++            model_configs = {}
++            for key, value in vars(hf_text_config).items():
++                if not key.startswith('_'):
++                    model_configs[key] = value
+         _IS_MOE_MODEL = _is_contain_expert(model_configs)
+     return _IS_MOE_MODEL
+ 
+@@ -864,7 +872,15 @@ def is_drafter_moe_model(vllm_config: VllmConfig):
+     """Checks if the drafter model is a MoE model by config"""
+     global _IS_DRAFTER_MOE_MODEL
+     if _IS_DRAFTER_MOE_MODEL is None:
+-        model_configs = vllm_config.speculative_config.draft_model_config.hf_text_config.to_dict()
++        hf_text_config = vllm_config.speculative_config.draft_model_config.hf_text_config
++        if hasattr(hf_text_config, 'to_dict'):
++            model_configs = hf_text_config.to_dict()
++        else:
++            # Handle SimpleNamespace object
++            model_configs = {}
++            for key, value in vars(hf_text_config).items():
++                if not key.startswith('_'):
++                    model_configs[key] = value
+         _IS_DRAFTER_MOE_MODEL = _is_contain_expert(model_configs)
+     return _IS_DRAFTER_MOE_MODEL
+ 

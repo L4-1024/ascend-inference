@@ -1,0 +1,45 @@
+--- a/cann_kb_manager/base_manager.py
++++ b/cann_kb_manager/base_manager.py
+@@ -339,22 +339,26 @@
+         Description:
+         Stop the service, for example, flush the modified file or clear the existing object.
+         """
+-        for name in copy.deepcopy(self.write_kb.keys()):
+-            self.user_flush(name)
+-        self.lock_for_creating_lock.acquire()
+-        self.user_kb = None
+-        self.write_kb = None
+-        self.built_in_kb = None
+-        self.graph_built_in_kb = None
+-        self.user_bank_path = None
+-        self.built_in_bank_path = None
+-        self.graph_built_in_bank_path = None
+-        self.user_kb_lock = None
+-        self.write_kb_lock = None
+-        self.built_in_kb_lock = None
+-        self.graph_built_in_kb_lock = None
+-        self.lock_for_creating_lock.release()
+-        self.lock_for_creating_lock = None
++        try:
++            for name in copy.deepcopy(self.write_kb.keys()):
++                self.user_flush(name)
++            self.lock_for_creating_lock.acquire()
++            self.user_kb = None
++            self.write_kb = None
++            self.built_in_kb = None
++            self.graph_built_in_kb = None
++            self.user_bank_path = None
++            self.built_in_bank_path = None
++            self.graph_built_in_bank_path = None
++            self.user_kb_lock = None
++            self.write_kb_lock = None
++            self.built_in_kb_lock = None
++            self.graph_built_in_kb_lock = None
++            self.lock_for_creating_lock.release()
++            self.lock_for_creating_lock = None
++        except (ConnectionRefusedError, EOFError, OSError):
++            # Manager server may already be shut down during shutdown sequence
++            pass
+ 
+     def get_repo_file_name(self, name: str, soc_ver_str: str = "") -> str:
+         """get repo file name"""

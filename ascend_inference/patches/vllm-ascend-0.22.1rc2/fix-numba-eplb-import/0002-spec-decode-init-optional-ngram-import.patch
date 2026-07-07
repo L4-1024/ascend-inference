@@ -1,0 +1,32 @@
+diff --git a/vllm_ascend/spec_decode/__init__.py b/vllm_ascend/spec_decode/__init__.py
+--- a/vllm_ascend/spec_decode/__init__.py
++++ b/vllm_ascend/spec_decode/__init__.py
+@@ -25,13 +25,27 @@
+     AscendExtractHiddenStatesProposer,
+ )
+ from vllm_ascend.spec_decode.medusa_proposer import AscendMedusaProposer
+-from vllm_ascend.spec_decode.ngram_proposer import AscendNgramProposer
++try:
++    # ngram_proposer 依赖 vllm.v1.spec_decode.ngram_proposer，后者顶层
++    # `from numba import ...`；当 numba 与 NumPy 版本不兼容（numba<0.66 +
++    # numpy>=2.5）时会 ImportError。ngram 投推测仅用于 method=="ngram"，
++    # 其余推测方法（eagle/mtp/dflash/...）不应受此影响，故按需懒加载。
++    from vllm_ascend.spec_decode.ngram_proposer import AscendNgramProposer
++except ImportError:
++    AscendNgramProposer = None
+ from vllm_ascend.spec_decode.ngram_proposer_npu import AscendNgramProposerNPU
+ from vllm_ascend.spec_decode.suffix_proposer import AscendSuffixDecodingProposer
+ 
+ 
+ def get_spec_decode_method(method, vllm_config, device, runner):
+     if method == "ngram":
++        if AscendNgramProposer is None:
++            raise ImportError(
++                "ngram speculative decoding requires the `numba` package, "
++                "which is unavailable (incompatible with the installed "
++                "NumPy). Install a compatible numba (>=0.66 for NumPy 2.5) "
++                "to use method='ngram'."
++            )
+         return AscendNgramProposer(vllm_config, runner)
+     elif method == "ngram_gpu":
+         return AscendNgramProposerNPU(vllm_config, device, runner)

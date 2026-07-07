@@ -1,0 +1,48 @@
+diff --git a/transformers/integrations/moe.py b/transformers/integrations/moe.py
+--- a/transformers/integrations/moe.py
++++ b/transformers/integrations/moe.py
+@@ -249,18 +249,32 @@
+ 
+ 
+ if is_torch_available():
+-    torch.library.custom_op(
+-        "transformers::grouped_mm_fallback",
+-        _grouped_mm_fallback,
+-        mutates_args=(),
+-        schema="(Tensor input, Tensor weight, Tensor offs) -> Tensor",
+-    )
+-    torch.library.register_fake("transformers::grouped_mm_fallback", _grouped_mm_fallback_fake)
+-    torch.library.register_autograd(
+-        "transformers::grouped_mm_fallback",
+-        _grouped_mm_fallback_backward,
+-        setup_context=_grouped_mm_fallback_setup_context,
+-    )
++    try:
++        torch.library.custom_op(
++            "transformers::grouped_mm_fallback",
++            _grouped_mm_fallback,
++            mutates_args=(),
++            schema="(Tensor input, Tensor weight, Tensor offs) -> Tensor",
++        )
++        torch.library.register_fake("transformers::grouped_mm_fallback", _grouped_mm_fallback_fake)
++        torch.library.register_autograd(
++            "transformers::grouped_mm_fallback",
++            _grouped_mm_fallback_backward,
++            setup_context=_grouped_mm_fallback_setup_context,
++        )
++    except (RuntimeError, AttributeError) as _e:
++        # On some torch builds (e.g. torch 2.11 NPU), `custom_op` does not
++        # actually define the op, so the subsequent `register_autograd` raises
++        # AttributeError("'_OpNamespace' 'transformers' object has no attribute
++        # 'grouped_mm_fallback'") and crashes the whole `transformers` import.
++        # The fallback is only used by the MoE grouped_mm path; non-MoE models
++        # (e.g. Qwen2_5_VLForConditionalGeneration) never invoke it, so guard
++        # the registration instead of failing the import.
++        import logging as _logging
++
++        _logging.getLogger("transformers").debug(
++            "Skipping grouped_mm_fallback op registration: %s", _e
++        )
+ 
+ 
+ def _can_use_grouped_mm(input: torch.Tensor, weight: torch.Tensor, offs: torch.Tensor) -> bool:

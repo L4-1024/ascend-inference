@@ -1,0 +1,23 @@
+{
+  "env": {
+    "ASCEND_RT_VISIBLE_DEVICES": "0,1,2,3"
+  },
+  "server": {
+    "port": 9004,
+    "tensor-parallel-size": 4,
+    "dtype": "bfloat16",
+    "disable-log-requests": "",
+    "max-model-len": 32768,
+    "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
+  },
+  "client": {
+    "server-timeout": 480
+  },
+  "body": {
+    "model": "Qwen/Qwen3-Embedding-4B",
+    "input": [
+      "The capital of China is Beijing.",
+      "Gravity is a force that attracts two bodies towards each other. It gives weight to physical objects and is responsible for movement of planets around the sun."
+    ]
+  }
+}

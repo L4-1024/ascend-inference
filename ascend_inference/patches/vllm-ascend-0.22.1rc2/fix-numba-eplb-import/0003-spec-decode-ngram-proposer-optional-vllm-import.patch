@@ -1,0 +1,18 @@
+diff --git a/vllm_ascend/spec_decode/ngram_proposer.py b/vllm_ascend/spec_decode/ngram_proposer.py
+--- a/vllm_ascend/spec_decode/ngram_proposer.py
++++ b/vllm_ascend/spec_decode/ngram_proposer.py
+@@ -1,5 +1,13 @@
+ import torch
+-from vllm.v1.spec_decode.ngram_proposer import NgramProposer
++try:
++    from vllm.v1.spec_decode.ngram_proposer import NgramProposer
++except ImportError:
++    # vllm 的 ngram_proposer 顶层 `from numba import ...`；当 numba 与
++    # NumPy 版本不兼容（numba<0.66 + numpy>=2.5）时会 ImportError。
++    # ngram 投推测仅 method=="ngram" 时使用，其余场景不应受此阻塞，
++    # 故回退为占位基类，使 worker 能正常初始化。
++    class NgramProposer:  # type: ignore
++        pass
+ 
+ 
+ class AscendNgramProposer(NgramProposer):

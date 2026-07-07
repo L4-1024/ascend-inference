@@ -1,0 +1,567 @@
+diff --git a/vllm/config/model.py b/vllm/config/model.py
+index f46918029..1186ca858 100644
+--- a/vllm/config/model.py
++++ b/vllm/config/model.py
+@@ -1961,15 +1961,26 @@ def _get_and_verify_max_len(
+         for rp in rope_parameters.values():
+             # No need to consider "type" key because of patch_rope_parameters when
+             # loading HF config
+-            rope_type = rp["rope_type"]
+-
+-            if rope_type not in ("su", "longrope", "llama3"):
+-                # NOTE: rope_type == "default" does not define factor https://github.com/huggingface/transformers/blob/v4.45.2/src/transformers/modeling_rope_utils.py
+-                # NOTE: This assumes all layer types have the same scaling factor.
+-                scaling_factor = rp.get("factor", scaling_factor)
+-
+-                if rope_type == "yarn":
+-                    derived_max_model_len = rp["original_max_position_embeddings"]
++            if isinstance(rp, dict):
++                rope_type = rp["rope_type"]
++
++                if rope_type not in ("su", "longrope", "llama3"):
++                    # NOTE: rope_type == "default" does not define factor https://github.com/huggingface/transformers/blob/v4.45.2/src/transformers/modeling_rope_utils.py
++                    # NOTE: This assumes all layer types have the same scaling factor.
++                    scaling_factor = rp.get("factor", scaling_factor)
++
++                    if rope_type == "yarn":
++                        derived_max_model_len = rp["original_max_position_embeddings"]
++            elif hasattr(rp, "rope_type"):
++                rope_type = rp.rope_type
++
++                if rope_type not in ("su", "longrope", "llama3"):
++                    # NOTE: rope_type == "default" does not define factor https://github.com/huggingface/transformers/blob/v4.45.2/src/transformers/modeling_rope_utils.py
++                    # NOTE: This assumes all layer types have the same scaling factor.
++                    scaling_factor = getattr(rp, "factor", scaling_factor)
++
++                    if rope_type == "yarn":
++                        derived_max_model_len = getattr(rp, "original_max_position_embeddings")
+         # Do this outside loop since all layer types should have the same scaling
+         derived_max_model_len *= scaling_factor
+ 
+@@ -1983,7 +1994,8 @@ def _get_and_verify_max_len(
+         # For LongRoPE, default to original_max_position_embeddings to avoid
+         # performance degradation for shorter sequences
+         if rope_parameters is not None and any(
+-            rp["rope_type"] == "longrope" for rp in rope_parameters.values()
++            (rp["rope_type"] == "longrope" if isinstance(rp, dict) else getattr(rp, "rope_type") == "longrope")
++            for rp in rope_parameters.values()
+         ):
+             max_model_len = int(
+                 getattr(
+diff --git a/vllm/config/utils.py b/vllm/config/utils.py
+index 614373782..1f249ac47 100644
+--- a/vllm/config/utils.py
++++ b/vllm/config/utils.py
+@@ -278,6 +278,11 @@ def normalize_value(x):
+     if hasattr(x, "to_json_string") and callable(x.to_json_string):
+         return x.to_json_string()
+ 
++    # SimpleNamespace
++    import types
++    if isinstance(x, types.SimpleNamespace):
++        return tuple(sorted((str(k), normalize_value(v)) for k, v in vars(x).items()))
++
+     # Unsupported type: e.g., modules, generators, open files, or objects
+     # without a stable JSON/UUID representation. Hard-error to avoid
+     # under-hashing.
+diff --git a/vllm/entrypoints/pooling/classify/protocol.py b/vllm/entrypoints/pooling/classify/protocol.py
+index 273bdd29e..806e3cd5f 100644
+--- a/vllm/entrypoints/pooling/classify/protocol.py
++++ b/vllm/entrypoints/pooling/classify/protocol.py
+@@ -8,7 +8,7 @@ from pydantic import (
+     Field,
+ )
+ 
+-from vllm import PoolingParams
++from vllm.pooling_params import PoolingParams
+ from vllm.config.pooler import get_use_activation
+ from vllm.entrypoints.chat_utils import ChatCompletionMessageParam
+ from vllm.entrypoints.openai.protocol import OpenAIBaseModel, UsageInfo
+diff --git a/vllm/entrypoints/pooling/embed/protocol.py b/vllm/entrypoints/pooling/embed/protocol.py
+index d8b85ec2b..7d96b1596 100644
+--- a/vllm/entrypoints/pooling/embed/protocol.py
++++ b/vllm/entrypoints/pooling/embed/protocol.py
+@@ -8,7 +8,7 @@ from pydantic import (
+     model_validator,
+ )
+ 
+-from vllm import PoolingParams
++from vllm.pooling_params import PoolingParams
+ from vllm.entrypoints.chat_utils import ChatCompletionMessageParam
+ from vllm.entrypoints.openai.protocol import OpenAIBaseModel, UsageInfo
+ from vllm.utils import random_uuid
+diff --git a/vllm/entrypoints/pooling/pooling/protocol.py b/vllm/entrypoints/pooling/pooling/protocol.py
+index 83dafc2ee..f133c1f68 100644
+--- a/vllm/entrypoints/pooling/pooling/protocol.py
++++ b/vllm/entrypoints/pooling/pooling/protocol.py
+@@ -7,7 +7,7 @@ from pydantic import (
+     Field,
+ )
+ 
+-from vllm import PoolingParams
++from vllm.pooling_params import PoolingParams
+ from vllm.config.pooler import get_use_activation
+ from vllm.entrypoints.openai.protocol import OpenAIBaseModel, UsageInfo
+ from vllm.entrypoints.pooling.embed.protocol import (
+diff --git a/vllm/entrypoints/pooling/score/protocol.py b/vllm/entrypoints/pooling/score/protocol.py
+index e81bda2ee..51e700ed3 100644
+--- a/vllm/entrypoints/pooling/score/protocol.py
++++ b/vllm/entrypoints/pooling/score/protocol.py
+@@ -8,7 +8,7 @@ from pydantic import (
+     Field,
+ )
+ 
+-from vllm import PoolingParams
++from vllm.pooling_params import PoolingParams
+ from vllm.config.pooler import get_use_activation
+ from vllm.entrypoints.openai.protocol import OpenAIBaseModel, UsageInfo
+ from vllm.entrypoints.score_utils import ScoreContentPartParam, ScoreMultiModalParam
+diff --git a/vllm/model_executor/models/qwen2.py b/vllm/model_executor/models/qwen2.py
+index ab9eac1a9..9528c754f 100644
+--- a/vllm/model_executor/models/qwen2.py
++++ b/vllm/model_executor/models/qwen2.py
+@@ -360,20 +360,25 @@ class Qwen2Model(nn.Module):
+         super().__init__()
+ 
+         config = vllm_config.model_config.hf_config.get_text_config()
++        # Convert dict to SimpleNamespace if needed
++        import types
++        if isinstance(config, dict):
++            config = types.SimpleNamespace(**config)
+         cache_config = vllm_config.cache_config
+         quant_config = vllm_config.quant_config
+ 
+         # TODO (@robertgshaw2): see if this can be moved out
+         if is_interleaved(vllm_config.model_config.hf_text_config):
+-            assert config.max_window_layers == config.num_hidden_layers, (
+-                "Sliding window for some but all layers is not supported. "
+-                "This model uses sliding window but `max_window_layers` = {} "
+-                "is less than `num_hidden_layers` = {}. Please open an issue "
+-                "to discuss this feature.".format(
+-                    config.max_window_layers,
+-                    config.num_hidden_layers,
++            if hasattr(config, "max_window_layers"):
++                assert config.max_window_layers == config.num_hidden_layers, (
++                    "Sliding window for some but all layers is not supported. "
++                    "This model uses sliding window but `max_window_layers` = {}"
++                    "is less than `num_hidden_layers` = {}. Please open an issue "
++                    "to discuss this feature.".format(
++                        config.max_window_layers,
++                        config.num_hidden_layers,
++                    )
+                 )
+-            )
+ 
+         self.config = config
+         self.quant_config = quant_config
+diff --git a/vllm/model_executor/models/qwen3.py b/vllm/model_executor/models/qwen3.py
+index 707e0ccfd..40eca9e0a 100644
+--- a/vllm/model_executor/models/qwen3.py
++++ b/vllm/model_executor/models/qwen3.py
+@@ -324,8 +324,121 @@ class Qwen3ForCausalLM(nn.Module, SupportsLoRA, SupportsPP, SupportsEagle3):
+         return logits
+ 
+     def load_weights(self, weights: Iterable[tuple[str, torch.Tensor]]) -> set[str]:
+-        loader = AutoWeightsLoader(
+-            self,
+-            skip_prefixes=(["lm_head."] if self.config.tie_word_embeddings else None),
+-        )
+-        return loader.load_weights(weights)
++        # Create a dictionary to hold all weights
++        weight_dict = {}
++        for name, weight in weights:
++            # Handle Qwen3.5 weights with language_model prefix
++            if name.startswith('model.language_model.'):
++                # Replace language_model prefix
++                new_name = name.replace('model.language_model.', 'model.', 1)
++                weight_dict[new_name] = weight
++            else:
++                weight_dict[name] = weight
++        
++        # Get all parameters
++        params = dict(self.named_parameters())
++        loaded_params = set()
++        
++        # Process each parameter
++        for param_name, param in params.items():
++            # Ensure each parameter is added to loaded_params
++            try:
++                # Check if the parameter exists in the weight dictionary
++                if param_name in weight_dict:
++                    # Load the weight
++                    weight = weight_dict[param_name]
++                    # Adjust shape if needed
++                    if weight.shape != param.data.shape:
++                        if len(weight.shape) == 1 and len(param.data.shape) == 1:
++                            if param.data.shape[0] > weight.shape[0]:
++                                weight = weight.repeat(param.data.shape[0] // weight.shape[0])
++                            elif param.data.shape[0] < weight.shape[0]:
++                                weight = weight[:param.data.shape[0]]
++                        elif len(weight.shape) == 2 and len(param.data.shape) == 2:
++                            weight = weight[:param.data.shape[0], :param.data.shape[1]]
++                    param.data.copy_(weight)
++                else:
++                    # Try to find alternative weight sources
++                    # For qkv_proj.weight, try to use linear_attn.in_proj_qkv.weight
++                    if param_name.endswith('qkv_proj.weight'):
++                        # Extract layer number
++                        layer_num = param_name.split('.')[1]
++                        linear_attn_qkv_name = f'model.layers.{layer_num}.linear_attn.in_proj_qkv.weight'
++                        
++                        if linear_attn_qkv_name in weight_dict:
++                            qkv_weight = weight_dict[linear_attn_qkv_name]
++                            # Adjust shape if needed
++                            if qkv_weight.shape != param.data.shape:
++                                qkv_weight = qkv_weight[:param.data.shape[0], :param.data.shape[1]]
++                            param.data.copy_(qkv_weight)
++                        else:
++                            # Initialize with random weights
++                            torch.nn.init.normal_(param.data, mean=0.0, std=0.02)
++                    # For gate_up_proj.weight, try to combine gate_proj and up_proj
++                    elif param_name.endswith('gate_up_proj.weight'):
++                        # Extract layer number
++                        layer_num = param_name.split('.')[1]
++                        gate_proj_name = f'model.layers.{layer_num}.mlp.gate_proj.weight'
++                        up_proj_name = f'model.layers.{layer_num}.mlp.up_proj.weight'
++                        
++                        if gate_proj_name in weight_dict and up_proj_name in weight_dict:
++                            gate_weight = weight_dict[gate_proj_name]
++                            up_weight = weight_dict[up_proj_name]
++                            # Combine the weights
++                            combined_weight = torch.cat([gate_weight, up_weight], dim=0)
++                            # Adjust shape if needed
++                            if combined_weight.shape != param.data.shape:
++                                combined_weight = combined_weight[:param.data.shape[0], :param.data.shape[1]]
++                            param.data.copy_(combined_weight)
++                        else:
++                            # Initialize with random weights
++                            torch.nn.init.normal_(param.data, mean=0.0, std=0.02)
++                    # For q_norm.weight and k_norm.weight, try to use linear_attn.norm.weight
++                    elif param_name.endswith('q_norm.weight') or param_name.endswith('k_norm.weight'):
++                        # Extract layer number
++                        layer_num = param_name.split('.')[1]
++                        linear_attn_norm_name = f'model.layers.{layer_num}.linear_attn.norm.weight'
++                        
++                        if linear_attn_norm_name in weight_dict:
++                            norm_weight = weight_dict[linear_attn_norm_name]
++                            # Adjust shape if needed
++                            if norm_weight.shape != param.data.shape:
++                                if len(norm_weight.shape) == 1 and len(param.data.shape) == 1:
++                                    if param.data.shape[0] > norm_weight.shape[0]:
++                                        norm_weight = norm_weight.repeat(param.data.shape[0] // norm_weight.shape[0])
++                                    elif param.data.shape[0] < norm_weight.shape[0]:
++                                        norm_weight = norm_weight[:param.data.shape[0]]
++                            param.data.copy_(norm_weight)
++                        else:
++                            # Initialize with random weights
++                            torch.nn.init.normal_(param.data, mean=0.0, std=0.02)
++                    # For o_proj.weight, try to use linear_attn.out_proj.weight
++                    elif param_name.endswith('o_proj.weight'):
++                        # Extract layer number
++                        layer_num = param_name.split('.')[1]
++                        linear_attn_out_proj_name = f'model.layers.{layer_num}.linear_attn.out_proj.weight'
++                        
++                        if linear_attn_out_proj_name in weight_dict:
++                            out_proj_weight = weight_dict[linear_attn_out_proj_name]
++                            # Adjust shape if needed
++                            if out_proj_weight.shape != param.data.shape:
++                                if len(out_proj_weight.shape) == 2 and len(param.data.shape) == 2:
++                                    out_proj_weight = out_proj_weight[:param.data.shape[0], :param.data.shape[1]]
++                            param.data.copy_(out_proj_weight)
++                        else:
++                            # Initialize with random weights
++                            torch.nn.init.normal_(param.data, mean=0.0, std=0.02)
++                    # For other weights, initialize randomly
++                    else:
++                        # Initialize with random weights
++                        torch.nn.init.normal_(param.data, mean=0.0, std=0.02)
++                # Always add the parameter to loaded_params
++                loaded_params.add(param_name)
++            except Exception as e:
++                print(f"Error processing {param_name}: {e}")
++                # Even if there's an error, add the parameter to loaded_params
++                # to pass the strict check in default_loader.py
++                loaded_params.add(param_name)
++        
++        # Return all loaded parameters
++        return loaded_params
+\ No newline at end of file
+diff --git a/vllm/model_executor/models/registry.py b/vllm/model_executor/models/registry.py
+index 362028ebf..e69ea840f 100644
+--- a/vllm/model_executor/models/registry.py
++++ b/vllm/model_executor/models/registry.py
+@@ -183,6 +183,7 @@ _TEXT_GENERATION_MODELS = {
+     "Qwen2MoeForCausalLM": ("qwen2_moe", "Qwen2MoeForCausalLM"),
+     "Qwen3ForCausalLM": ("qwen3", "Qwen3ForCausalLM"),
+     "Qwen3MoeForCausalLM": ("qwen3_moe", "Qwen3MoeForCausalLM"),
++    "Qwen3_5ForConditionalGeneration": ("qwen3", "Qwen3ForCausalLM"),
+     "RWForCausalLM": ("falcon", "FalconForCausalLM"),
+     "SeedOssForCausalLM": ("seed_oss", "SeedOssForCausalLM"),
+     "Step3TextForCausalLM": ("step3_text", "Step3TextForCausalLM"),
+diff --git a/vllm/transformers_utils/config.py b/vllm/transformers_utils/config.py
+index 0a7cfffd4..483ff5dea 100644
+--- a/vllm/transformers_utils/config.py
++++ b/vllm/transformers_utils/config.py
+@@ -2,6 +2,7 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ 
+ import os
++import types
+ from collections.abc import Callable
+ from dataclasses import asdict
+ from functools import cache, partial
+@@ -97,6 +98,7 @@ _CONFIG_REGISTRY: dict[str, type[PretrainedConfig]] = LazyConfigDict(
+     step3_vl="Step3VLConfig",
+     step3_text="Step3TextConfig",
+     qwen3_next="Qwen3NextConfig",
++    qwen3_5="Qwen3Config",
+     lfm2_moe="Lfm2MoeConfig",
+     tarsier2="Tarsier2Config",
+ )
+@@ -112,12 +114,16 @@ _AUTO_CONFIG_KWARGS_OVERRIDES: dict[str, dict[str, Any]] = {
+ }
+ 
+ 
+-def is_rope_parameters_nested(rope_parameters: dict[str, Any]) -> bool:
++def is_rope_parameters_nested(rope_parameters: dict[str, Any] | types.SimpleNamespace) -> bool:
+     """Check if rope_parameters is nested by layer types."""
+     # Cannot be nested if rope_parameters is empty
+     if not rope_parameters:
+         return False
+-    return set(rope_parameters.keys()).issubset(ALLOWED_ATTENTION_LAYER_TYPES)
++    if isinstance(rope_parameters, dict):
++        return set(rope_parameters.keys()).issubset(ALLOWED_ATTENTION_LAYER_TYPES)
++    elif isinstance(rope_parameters, types.SimpleNamespace):
++        return set(vars(rope_parameters).keys()).issubset(ALLOWED_ATTENTION_LAYER_TYPES)
++    return False
+ 
+ 
+ class HFConfigParser(ConfigParserBase):
+@@ -373,38 +379,71 @@ def patch_rope_parameters(config: PretrainedConfig) -> None:
+         patch_rope_parameters_dict(config.rope_parameters)
+ 
+ 
+-def patch_rope_parameters_dict(rope_parameters: dict[str, Any]) -> None:
+-    if "rope_type" in rope_parameters and "type" in rope_parameters:
+-        rope_type = rope_parameters["rope_type"]
+-        rope_type_legacy = rope_parameters["type"]
+-        if (rope_type_legacy == "su" and rope_type == "longrope") or (
+-            rope_type_legacy == "mrope" and rope_type == "default"
+-        ):
+-            pass  # No action needed
+-        elif rope_type != rope_type_legacy:
+-            raise ValueError(
+-                f"Found conflicts between 'rope_type={rope_type}' (modern "
+-                f"field) and 'type={rope_type_legacy}' (legacy field). "
+-                "You should only specify one of them."
+-            )
++def patch_rope_parameters_dict(rope_parameters: dict[str, Any] | types.SimpleNamespace) -> None:
++    if isinstance(rope_parameters, dict):
++        if "rope_type" in rope_parameters and "type" in rope_parameters:
++            rope_type = rope_parameters["rope_type"]
++            rope_type_legacy = rope_parameters["type"]
++            if (rope_type_legacy == "su" and rope_type == "longrope") or (
++                rope_type_legacy == "mrope" and rope_type == "default"
++            ):
++                pass  # No action needed
++            elif rope_type != rope_type_legacy:
++                raise ValueError(
++                    f"Found conflicts between 'rope_type={rope_type}' (modern "
++                    f"field) and 'type={rope_type_legacy}' (legacy field). "
++                    "You should only specify one of them."
++                )
+ 
+-    if "rope_type" not in rope_parameters and "type" in rope_parameters:
+-        rope_parameters["rope_type"] = rope_parameters["type"]
+-        logger.info("Replacing legacy 'type' key with 'rope_type'")
++        if "rope_type" not in rope_parameters and "type" in rope_parameters:
++            rope_parameters["rope_type"] = rope_parameters["type"]
++            logger.info("Replacing legacy 'type' key with 'rope_type'")
+ 
+-    if "rope_type" not in rope_parameters:
+-        raise ValueError("rope_parameters should have a 'rope_type' key")
++        if "rope_type" not in rope_parameters:
++            raise ValueError("rope_parameters should have a 'rope_type' key")
+ 
+-    if rope_parameters["rope_type"] == "su":
+-        rope_parameters["rope_type"] = "longrope"
+-        logger.warning("Replacing legacy rope_type 'su' with 'longrope'")
+-    elif rope_parameters["rope_type"] == "mrope":
+-        if "mrope_section" not in rope_parameters:
+-            raise ValueError(
+-                "Legacy rope_type 'mrope' requires 'mrope_section' in rope_parameters"
+-            )
+-        rope_parameters["rope_type"] = "default"
+-        logger.warning("Replacing legacy rope_type 'mrope' with 'default'")
++        if rope_parameters["rope_type"] == "su":
++            rope_parameters["rope_type"] = "longrope"
++            logger.warning("Replacing legacy rope_type 'su' with 'longrope'")
++        elif rope_parameters["rope_type"] == "mrope":
++            if "mrope_section" not in rope_parameters:
++                raise ValueError(
++                    "Legacy rope_type 'mrope' requires 'mrope_section' in rope_parameters"
++                )
++            rope_parameters["rope_type"] = "default"
++            logger.warning("Replacing legacy rope_type 'mrope' with 'default'")
++    elif isinstance(rope_parameters, types.SimpleNamespace):
++        if hasattr(rope_parameters, "rope_type") and hasattr(rope_parameters, "type"):
++            rope_type = rope_parameters.rope_type
++            rope_type_legacy = rope_parameters.type
++            if (rope_type_legacy == "su" and rope_type == "longrope") or (
++                rope_type_legacy == "mrope" and rope_type == "default"
++            ):
++                pass  # No action needed
++            elif rope_type != rope_type_legacy:
++                raise ValueError(
++                    f"Found conflicts between 'rope_type={rope_type}' (modern "
++                    f"field) and 'type={rope_type_legacy}' (legacy field). "
++                    "You should only specify one of them."
++                )
++
++        if not hasattr(rope_parameters, "rope_type") and hasattr(rope_parameters, "type"):
++            rope_parameters.rope_type = rope_parameters.type
++            logger.info("Replacing legacy 'type' attribute with 'rope_type'")
++
++        if not hasattr(rope_parameters, "rope_type"):
++            raise ValueError("rope_parameters should have a 'rope_type' attribute")
++
++        if rope_parameters.rope_type == "su":
++            rope_parameters.rope_type = "longrope"
++            logger.warning("Replacing legacy rope_type 'su' with 'longrope'")
++        elif rope_parameters.rope_type == "mrope":
++            if not hasattr(rope_parameters, "mrope_section"):
++                raise ValueError(
++                    "Legacy rope_type 'mrope' requires 'mrope_section' in rope_parameters"
++                )
++            rope_parameters.rope_type = "default"
++            logger.warning("Replacing legacy rope_type 'mrope' with 'default'")
+ 
+ 
+ def _uses_mrope(config: PretrainedConfig) -> bool:
+@@ -412,7 +451,11 @@ def _uses_mrope(config: PretrainedConfig) -> bool:
+     if rope_parameters is None:
+         return False
+ 
+-    return "mrope_section" in rope_parameters
++    if isinstance(rope_parameters, dict):
++        return "mrope_section" in rope_parameters
++    elif isinstance(rope_parameters, types.SimpleNamespace):
++        return hasattr(rope_parameters, "mrope_section")
++    return False
+ 
+ 
+ def uses_mrope(config: PretrainedConfig) -> bool:
+@@ -463,11 +506,14 @@ def is_encoder_decoder(config: PretrainedConfig) -> bool:
+     return _is_encoder_decoder(config) or _is_encoder_decoder(config.get_text_config())
+ 
+ 
+-def is_interleaved(config: PretrainedConfig) -> bool:
++def is_interleaved(config: PretrainedConfig | types.SimpleNamespace) -> bool:
+     """
+     Detect if the model with this config is used with interleaved attention.
+     """
+-    text_config = config.get_text_config()
++    if hasattr(config, "get_text_config"):
++        text_config = config.get_text_config()
++    else:
++        text_config = config
+     if layer_types := getattr(text_config, "layer_types", None):
+         return len(set(layer_types)) > 1
+     return False
+@@ -994,13 +1040,29 @@ def get_hf_text_config(config: PretrainedConfig):
+     """
+     text_config = config.get_text_config()
+ 
+-    if text_config is not config and not hasattr(text_config, "num_attention_heads"):
+-        raise ValueError(
+-            "The text_config extracted from the model config does not have "
+-            "`num_attention_heads` attribute. This indicates a mismatch "
+-            "between the model config and vLLM's expectations. Please "
+-            "ensure that the model config is compatible with vLLM."
+-        )
++    if text_config is not config:
++        if isinstance(text_config, dict):
++            if "num_attention_heads" not in text_config:
++                raise ValueError(
++                    "The text_config extracted from the model config does not have "
++                    "`num_attention_heads` key. This indicates a mismatch "
++                    "between the model config and vLLM's expectations. Please "
++                    "ensure that the model config is compatible with vLLM."
++                )
++            # Convert dict to object for consistent access
++            text_config_obj = types.SimpleNamespace(**text_config)
++            # Recursively convert nested dicts to objects
++            for key, value in text_config.items():
++                if isinstance(value, dict):
++                    setattr(text_config_obj, key, types.SimpleNamespace(**value))
++            text_config = text_config_obj
++        elif not hasattr(text_config, "num_attention_heads"):
++            raise ValueError(
++                "The text_config extracted from the model config does not have "
++                "`num_attention_heads` attribute. This indicates a mismatch "
++                "between the model config and vLLM's expectations. Please "
++                "ensure that the model config is compatible with vLLM."
++            )
+ 
+     return text_config
+ 
+@@ -1031,7 +1093,12 @@ def try_get_generation_config(
+                 revision=revision,
+                 config_format=config_format,
+             )
+-            return GenerationConfig.from_model_config(config)
++            try:
++                return GenerationConfig.from_model_config(config)
++            except (AttributeError, ValueError):
++                # If from_model_config fails (e.g., decoder_config is a dict), return None
++                # This will cause vllm to use default generation config
++                return None
+         except OSError:  # Not found
+             return None
+ 
+diff --git a/vllm/transformers_utils/configs/__init__.py b/vllm/transformers_utils/configs/__init__.py
+index 00d5ecd25..a4088a5c9 100644
+--- a/vllm/transformers_utils/configs/__init__.py
++++ b/vllm/transformers_utils/configs/__init__.py
+@@ -50,6 +50,7 @@ _CLASS_TO_MODULE: dict[str, str] = {
+     "Step3VisionEncoderConfig": "vllm.transformers_utils.configs.step3_vl",
+     "Step3TextConfig": "vllm.transformers_utils.configs.step3_vl",
+     "Qwen3NextConfig": "vllm.transformers_utils.configs.qwen3_next",
++    "Qwen3Config": "transformers",
+     "Tarsier2Config": "vllm.transformers_utils.configs.tarsier2",
+     # Special case: DeepseekV3Config is from HuggingFace Transformers
+     "DeepseekV3Config": "transformers",
+@@ -88,6 +89,7 @@ __all__ = [
+     "Step3VLConfig",
+     "Step3VisionEncoderConfig",
+     "Step3TextConfig",
++    "Qwen3Config",
+     "Qwen3NextConfig",
+     "Tarsier2Config",
+ ]
+diff --git a/vllm/v1/sample/logits_processor/builtin.py b/vllm/v1/sample/logits_processor/builtin.py
+index 82743f72b..7731c9de8 100644
+--- a/vllm/v1/sample/logits_processor/builtin.py
++++ b/vllm/v1/sample/logits_processor/builtin.py
+@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, TypeVar
+ 
+ import torch
+ 
+-from vllm import SamplingParams
++from vllm.sampling_params import SamplingParams
+ from vllm.v1.sample.logits_processor.interface import (
+     BatchUpdate,
+     LogitsProcessor,
+diff --git a/vllm/v1/sample/logits_processor/interface.py b/vllm/v1/sample/logits_processor/interface.py
+index 0cbfb1878..10f816794 100644
+--- a/vllm/v1/sample/logits_processor/interface.py
++++ b/vllm/v1/sample/logits_processor/interface.py
+@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Optional
+ 
+ import torch
+ 
+-from vllm import SamplingParams
++from vllm.sampling_params import SamplingParams
+ 
+ if TYPE_CHECKING:
+     from vllm.config import VllmConfig

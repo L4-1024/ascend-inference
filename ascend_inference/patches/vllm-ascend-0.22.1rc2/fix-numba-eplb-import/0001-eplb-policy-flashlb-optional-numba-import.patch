@@ -1,0 +1,22 @@
+diff --git a/vllm_ascend/eplb/core/policy/policy_flashlb.py b/vllm_ascend/eplb/core/policy/policy_flashlb.py
+--- a/vllm_ascend/eplb/core/policy/policy_flashlb.py
++++ b/vllm_ascend/eplb/core/policy/policy_flashlb.py
+@@ -7,7 +7,17 @@
+ 
+ import numpy as np
+ import torch
+-from numba import njit  # type: ignore
++try:
++    from numba import njit  # type: ignore
++except ImportError:
++    # numba 与 NumPy 版本不兼容时（如 numba<0.66 配合 numpy>=2.5），
++    # 回退为纯 Python 无 JIT 装饰器。EPLB flashlb 策略仅在 MoE 专家
++    # 负载均衡启用时调用，非 MoE 模型不应因 numba 缺失而无法启动 worker。
++    def njit(*args, **kwargs):  # type: ignore
++        # 兼容 @njit 与 @njit(fastmath=True, cache=True) 两种用法
++        if len(args) == 1 and callable(args[0]) and not kwargs:
++            return args[0]
++        return lambda func: func
+ from scipy import stats  # type: ignore
+ from scipy.optimize import linear_sum_assignment  # type: ignore
+ from vllm.logger import logger

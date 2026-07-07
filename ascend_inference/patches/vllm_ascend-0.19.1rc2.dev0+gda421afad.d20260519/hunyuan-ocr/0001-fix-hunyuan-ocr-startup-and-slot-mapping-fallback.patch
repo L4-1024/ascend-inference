@@ -1,0 +1,101 @@
+diff --git a/vllm_ascend/__init__.py b/vllm_ascend/__init__.py
+index 8ba05d6..8d5ec15 100644
+--- a/vllm_ascend/__init__.py
++++ b/vllm_ascend/__init__.py
+@@ -15,6 +15,27 @@
+ # This file is a part of the vllm-ascend project.
+ #
+ 
++import os
++
++
++def _configure_ascend_startup_compatibility():
++    """Apply process-local compatibility before vLLM imports worker code."""
++    os.environ.setdefault("ASCEND_VLLM_DISABLE_NPU_INDUCTOR", "1")
++    os.environ.setdefault("VLLM_DISABLE_COMPILE_CACHE", "1")
++    os.environ.setdefault("TORCH_COMPILE_FORCE_DISABLE_CACHES", "1")
++    os.environ.setdefault("TORCHINDUCTOR_FORCE_DISABLE_CACHES", "1")
++    os.environ.setdefault("TORCHINDUCTOR_AUTOGRAD_CACHE", "0")
++
++    try:
++        from torch_npu.utils._dynamo import disable_register_inductor_npu
++    except Exception:
++        return
++
++    disable_register_inductor_npu()
++
++
++_configure_ascend_startup_compatibility()
++
+ 
+ def register():
+     """Register the NPU platform."""
+diff --git a/vllm_ascend/worker/block_table.py b/vllm_ascend/worker/block_table.py
+index b1a3443..e4d20a9 100644
+--- a/vllm_ascend/worker/block_table.py
++++ b/vllm_ascend/worker/block_table.py
+@@ -128,9 +128,13 @@ class BlockTable:
+     def compute_slot_mapping(
+         self,
+         num_reqs: int,
+         query_start_loc: torch.Tensor,
+         positions: torch.Tensor,
+     ) -> None:
++        if not hasattr(_compute_slot_mapping_kernel, "__getitem__"):
++            self._compute_slot_mapping_numpy(num_reqs, query_start_loc, positions)
++            return
++
+         num_tokens = positions.shape[0]
+         total_cp_world_size = self.pcp_world_size * self.dcp_world_size
+         total_cp_rank = self.pcp_rank * self.dcp_world_size + self.dcp_rank
+@@ -150,6 +154,49 @@ class BlockTable:
+             PAD_ID=PAD_SLOT_ID,
+             BLOCK_SIZE=1024,
+         )
+ 
++    def _compute_slot_mapping_numpy(
++        self,
++        num_reqs: int,
++        query_start_loc: torch.Tensor,
++        positions: torch.Tensor,
++    ) -> None:
++        query_start_loc_np = self._to_numpy(query_start_loc)[: num_reqs + 1]
++        positions_np = self._to_numpy(positions)
++        num_tokens = positions_np.shape[0]
++
++        if num_tokens:
++            counts = np.diff(query_start_loc_np)
++            req_indices = np.repeat(np.arange(num_reqs, dtype=np.int64), counts)
++            if req_indices.shape[0] != num_tokens:
++                raise ValueError(
++                    "query_start_loc and positions describe different token counts: "
++                    f"{req_indices.shape[0]} != {num_tokens}"
++                )
++
++            total_cp_world_size = self.pcp_world_size * self.dcp_world_size
++            total_cp_rank = self.pcp_rank * self.dcp_world_size + self.dcp_rank
++            virtual_block_size = self.block_size * total_cp_world_size
++            block_indices = positions_np // virtual_block_size
++            row_offsets = req_indices * (self.max_num_blocks_per_req * self.blocks_per_phys_block)
++            block_numbers = self.block_table.np.ravel()[row_offsets + block_indices]
++
++            virtual_block_offsets = positions_np - block_indices * virtual_block_size
++            is_local = (virtual_block_offsets // self.cp_kv_cache_interleave_size) % total_cp_world_size == total_cp_rank
++            local_block_offsets = (
++                virtual_block_offsets // (total_cp_world_size * self.cp_kv_cache_interleave_size)
++            ) * self.cp_kv_cache_interleave_size + (virtual_block_offsets % self.cp_kv_cache_interleave_size)
++            slot_ids = block_numbers * self.block_size + local_block_offsets
++            self.slot_mapping.np[:num_tokens] = np.where(is_local, slot_ids, PAD_SLOT_ID)
++
++        self.slot_mapping.np[num_tokens : self.max_num_batched_tokens] = PAD_SLOT_ID
++        self.slot_mapping.copy_to_gpu()
++
++    @staticmethod
++    def _to_numpy(value) -> np.ndarray:
++        if isinstance(value, np.ndarray):
++            return value.astype(np.int64, copy=False)
++        return value.detach().cpu().numpy().astype(np.int64, copy=False)
++
+     def compute_slot_mapping_draft(self, req_indices: np.ndarray, positions: np.ndarray) -> None:
+         # E.g., [0, 1, 0, 1, 2, 3, 4, 0, 1, 2]
+         # -> [0, 0, K, K, K + 1, K + 1, K + 2, 2 * K, 2 * K, 2 * K + 1]
