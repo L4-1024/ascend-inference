@@ -48,6 +48,7 @@ AUDIO_SCORERS = {
     "dnsmos": "ascend.models.scoring.audio.dnsmos_scorer",
     "audiobox_aesthetic": "ascend.models.scoring.audio.audiobox_aesthetic_scorer",
     "speechscorer": "ascend.models.scoring.audio.speechscorer",
+    "emotion2vec": "ascend.models.scoring.audio.emotion2vec_scorer",
 }
 
 # 音视频同步评分器映射
