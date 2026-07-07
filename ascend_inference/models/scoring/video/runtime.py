@@ -19,7 +19,7 @@ if MACHINE_TYPE == "npu":
         logger.warning("[Runtime] torch_npu not found")
 
     try:
-        from ascend.npu_adapter import adapt_to_accelerator_device
+        from ascend_inference.npu_adapter import adapt_to_accelerator_device
         adapt_to_accelerator_device()
     except ImportError:
         logger.warning("[Runtime] npu_adapter not found, skipping NPU adaptation")

@@ -118,9 +118,9 @@ class ServerBackend(Backend):
 
     def _load_config(self, spec: ModelSpec) -> dict[str, Any]:
         """加载引擎配置 JSON。"""
-        import ascend
+        import ascend_inference
 
-        config_path = ascend.get_config_path(spec.entry)
+        config_path = ascend_inference.get_config_path(spec.entry)
         with open(config_path, "r", encoding="utf-8") as f:
             return json.load(f)
 

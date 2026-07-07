@@ -14,7 +14,7 @@ All model weights are loaded from local cache (offline mode).
 from __future__ import annotations
 
 # MUST be first: sets HF_HUB_OFFLINE=1 and numpy safe globals
-import ascend.offline_setup  # noqa: F401
+import ascend_inference.offline_setup  # noqa: F401
 
 import os
 from pathlib import Path

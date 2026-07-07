@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # MUST be first: sets HF_HUB_OFFLINE=1 to prevent network calls
-import ascend.offline_setup  # noqa: F401
+import ascend_inference.offline_setup  # noqa: F401
 
 import json
 from pathlib import Path

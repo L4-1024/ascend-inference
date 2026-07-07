@@ -83,7 +83,7 @@ class ModelSpec:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ModelSpec:
         """从字典反序列化。"""
-        from ascend.core.io import InputMode, OutputMode
+        from ascend_inference.core.io import InputMode, OutputMode
 
         input_data = data.get("input_schema", {})
         output_data = data.get("output_schema", {})

@@ -25,7 +25,7 @@ if os.environ.get("MACHINE_TYPE") == "npu":
     _ascend_test_root = os.environ.get("ASCEND_TEST_ROOT", os.path.abspath(os.path.join(_syncnet_dir, "..", "..", ".."))  )
     sys.path.insert(0, _ascend_test_root)
     try:
-        from ascend.npu_adapter import adapt_to_accelerator_device
+        from ascend_inference.npu_adapter import adapt_to_accelerator_device
         adapt_to_accelerator_device()
     except ImportError:
         pass

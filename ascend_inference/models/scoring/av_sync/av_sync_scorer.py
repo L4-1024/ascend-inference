@@ -39,7 +39,7 @@ if _MACHINE_TYPE == "npu":
     except ImportError:
         pass
     try:
-        from ascend.npu_adapter import adapt_to_accelerator_device
+        from ascend_inference.npu_adapter import adapt_to_accelerator_device
         adapt_to_accelerator_device()
     except ImportError:
         pass
