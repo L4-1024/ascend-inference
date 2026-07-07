@@ -7,7 +7,7 @@
         "trust-remote-code": "",
         "gpu-memory-utilization": 0.95,
         "kv-cache-dtype": "bfloat16",
-        "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
+        "enforce-eager": true
     },
     "client": {
         "server-timeout": 480

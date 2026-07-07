@@ -27,10 +27,10 @@
         "max-num-batched-tokens": 32768,
         "gpu-memory-utilization": 0.94,
         "mm_processor_cache_type": "shm",
-        "compilation-config": "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
         "allowed-local-media-path": "/",
         "quantization": "ascend",
-        "additional-config": "{\"enable_cpu_binding\":true, \"multistream_overlap_shared_expert\": true}"
+        "additional-config": "{\"enable_cpu_binding\":true, \"multistream_overlap_shared_expert\": true}",
+        "enforce-eager": true
     },
     "client": {
         "server-timeout": 3000

@@ -24,7 +24,7 @@
         "quantization": "ascend",
         "async-scheduling": true,
         "additional-config": "{\"multistream_overlap_shared_expert\": true}",
-        "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\", \"pass_config\": {\"enable_sp\": true}}"
+        "enforce-eager": true
     },
     "client": {
         "server-timeout": 1200

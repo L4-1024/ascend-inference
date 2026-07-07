@@ -22,10 +22,10 @@
         "tool-call-parser": "qwen3_coder",
         "reasoning-parser": "qwen3",
         "mm-processor-cache-gb": 0,
-        "compilation-config": "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
         "additional-config": "{\"enable_cpu_binding\":true,\"multistream_overlap_shared_expert\":true,\"enable_weight_nz_layout\":true}",
         "speculative-config": "{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3,\"enforce_eager\":true}",
-        "hf-overrides": "{\"text_config\":{\"rope_parameters\":{\"mrope_interleaved\":true,\"mrope_section\":[11,11,10],\"rope_type\":\"yarn\",\"rope_theta\":10000000,\"partial_rotary_factor\":0.25,\"factor\":4.0,\"original_max_position_embeddings\":262144}}}"
+        "hf-overrides": "{\"text_config\":{\"rope_parameters\":{\"mrope_interleaved\":true,\"mrope_section\":[11,11,10],\"rope_type\":\"yarn\",\"rope_theta\":10000000,\"partial_rotary_factor\":0.25,\"factor\":4.0,\"original_max_position_embeddings\":262144}}}",
+        "enforce-eager": true
     },
     "client": {
         "server-timeout": 3600

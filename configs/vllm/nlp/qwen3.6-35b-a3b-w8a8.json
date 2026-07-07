@@ -18,7 +18,8 @@
         "gpu-memory-utilization": 0.94,
         "async-scheduling": true,
         "enable-prefix-caching": true,
-        "additional-config": "{\"enable_cpu_binding\":true,\"enable_chunked_prefill\":true,\"multistream_overlap_shared_expert\":true,\"enable_overlap_ag_rs\":true}"
+        "additional-config": "{\"enable_cpu_binding\":true,\"enable_chunked_prefill\":true,\"multistream_overlap_shared_expert\":true,\"enable_overlap_ag_rs\":true}",
+        "enforce-eager": true
     },
     "client": {
         "server-timeout": 600
