@@ -117,11 +117,15 @@ def run_scorer(
         raise ImportError(f"无法导入评分器模块 {module_path}: {e}")
 
     # 查找评分器类或函数
-    # 尝试常见的类名模式
+    # 尝试常见的类名模式，跳过抽象类
+    import inspect
     scorer_class = None
     for attr_name in dir(module):
         attr = getattr(module, attr_name)
-        if isinstance(attr, type) and attr_name.lower().endswith("scorer") and attr_name != "ScorerBase":
+        if isinstance(attr, type) and "scorer" in attr_name.lower() and attr_name != "ScorerBase":
+            # 跳过抽象类
+            if inspect.isabstract(attr):
+                continue
             scorer_class = attr
             break
 
@@ -129,7 +133,12 @@ def run_scorer(
         raise AttributeError(f"模块 {module_path} 中没有找到评分器类")
 
     # 实例化并执行
-    scorer = scorer_class()
+    import inspect
+    sig = inspect.signature(scorer_class.__init__)
+    if 'weights' in sig.parameters:
+        scorer = scorer_class(weights=weights)
+    else:
+        scorer = scorer_class()
     start_time = time.time()
 
     try:
