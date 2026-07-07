@@ -326,7 +326,23 @@ def infer(
         # 调用 main 逻辑
         import sys
         old_argv = sys.argv
-        sys.argv = ['runner', '--model_path', model_path, '--audio_file', input_file, '--output_file', output]
+        # Determine backend from model_path
+        model_name = model_path.lower()
+        if 'sensevoice' in model_name:
+            backend = 'sensevoice'
+        elif 'funasr' in model_name or 'fun-' in model_name:
+            backend = 'funasr'
+        elif 'whisper' in model_name:
+            backend = 'whisper'
+        elif 'canary' in model_name:
+            backend = 'canary'
+        elif 'firered' in model_name:
+            backend = 'fireredasr'
+        elif 'qwen' in model_name and 'asr' in model_name:
+            backend = 'qwen_asr'
+        else:
+            backend = 'sensevoice'  # default
+        sys.argv = ['runner', '--backend', backend, '--model_path', model_path, '--audio_path', input_file, '--output_file', output]
         try:
             main()
         except SystemExit:

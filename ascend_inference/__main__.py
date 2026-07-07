@@ -321,6 +321,8 @@ def run_native_mode(args):
             inputs["weights"] = json.loads(args.weights)
         except json.JSONDecodeError:
             inputs["weights"] = args.weights
+    if hasattr(args, "scorer") and args.scorer:
+        inputs["scorer"] = args.scorer
     if args.extra_args:
         try:
             extra = json.loads(args.extra_args)
@@ -464,6 +466,7 @@ def main():
         parser.add_argument("--num_frames", type=int, help="视频帧数")
         parser.add_argument("--fps", type=int, help="视频帧率")
         parser.add_argument("--weights", type=str, help="权重路径")
+        parser.add_argument("--scorer", type=str, help="评分器名称")
         parser.add_argument("--extra_args", type=str, help="额外参数 (JSON)")
         args = parser.parse_args()
         run_native_mode(args)

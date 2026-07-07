@@ -3,7 +3,7 @@
 支持 14 种视频评分器、7 种音频评分器、2 种音视频同步评分器、奖励模型评分器。
 
 用法：
-  python -m ascend.models.scoring.runner \\
+  python -m ascend_inference.models.scoring.runner \\
     --scorer aesthetic \\
     --input_file /path/to/video.mp4 \\
     --output /path/to/result.json \\
@@ -25,50 +25,54 @@ logger = logging.getLogger(__name__)
 
 # 视频评分器映射
 VIDEO_SCORERS = {
-    "aesthetic": "ascend.models.scoring.video.video_aesthetic_scorer",
-    "image_quality": "ascend.models.scoring.video.video_image_quality_scorer",
-    "natural": "ascend.models.scoring.video.video_natural_scorer",
-    "motion": "ascend.models.scoring.video.video_motion_scorer",
-    "watermark": "ascend.models.scoring.video.video_watermark_scorer",
-    "scene_detect": "ascend.models.scoring.video.video_scene_detect_scorer",
-    "dover": "ascend.models.scoring.video.video_dover_scorer",
-    "facial_consistency": "ascend.models.scoring.video.video_facial_consistency_scorer",
-    "subject_consistency": "ascend.models.scoring.video.video_subject_consistency_scorer",
-    "text_video_alignment": "ascend.models.scoring.video.video_text_alignment_scorer",
-    "imaging_quality_musiq": "ascend.models.scoring.video.video_imaging_quality_musiq_scorer",
-    "human_action": "ascend.models.scoring.video.video_human_action_scorer",
-    "dynamic_degree": "ascend.models.scoring.video.video_dynamic_degree_scorer",
-    "scene_classification": "ascend.models.scoring.video.video_scene_classification_scorer",
+    "aesthetic": "ascend_inference.models.scoring.video.video_aesthetic_scorer",
+    "image_quality": "ascend_inference.models.scoring.video.video_image_quality_scorer",
+    "natural": "ascend_inference.models.scoring.video.video_natural_scorer",
+    "motion": "ascend_inference.models.scoring.video.video_motion_scorer",
+    "watermark": "ascend_inference.models.scoring.video.video_watermark_scorer",
+    "scene_detect": "ascend_inference.models.scoring.video.video_scene_detect_scorer",
+    "dover": "ascend_inference.models.scoring.video.video_dover_scorer",
+    "facial_consistency": "ascend_inference.models.scoring.video.video_facial_consistency_scorer",
+    "subject_consistency": "ascend_inference.models.scoring.video.video_subject_consistency_scorer",
+    "text_video_alignment": "ascend_inference.models.scoring.video.video_text_alignment_scorer",
+    "imaging_quality_musiq": "ascend_inference.models.scoring.video.video_imaging_quality_musiq_scorer",
+    "human_action": "ascend_inference.models.scoring.video.video_human_action_scorer",
+    "dynamic_degree": "ascend_inference.models.scoring.video.video_dynamic_degree_scorer",
+    "scene_classification": "ascend_inference.models.scoring.video.video_scene_classification_scorer",
 }
 
 # 音频评分器映射
 AUDIO_SCORERS = {
-    "utmos": "ascend.models.scoring.audio.utmos_scorer",
-    "audio_quality": "ascend.models.scoring.audio.audio_quality_scorer",
-    "dnsmos": "ascend.models.scoring.audio.dnsmos_scorer",
-    "audiobox_aesthetic": "ascend.models.scoring.audio.audiobox_aesthetic_scorer",
-    "speechscorer": "ascend.models.scoring.audio.speechscorer",
-    "emotion2vec": "ascend.models.scoring.audio.emotion2vec_scorer",
+    "utmos": "ascend_inference.models.scoring.audio.utmos_scorer",
+    "audio_quality": "ascend_inference.models.scoring.audio.audio_quality_scorer",
+    "dnsmos": "ascend_inference.models.scoring.audio.dnsmos_scorer",
+    "audiobox_aesthetic": "ascend_inference.models.scoring.audio.audiobox_aesthetic_scorer",
+    "speechscorer": "ascend_inference.models.scoring.audio.speechscorer",
+    "emotion2vec": "ascend_inference.models.scoring.audio.emotion2vec_scorer",
 }
 
 # 音视频同步评分器映射
 AV_SYNC_SCORERS = {
-    "av_sync": "ascend.models.scoring.av_sync.av_sync_scorer",
-    "lip_sync": "ascend.models.scoring.av_sync.lip_sync_scorer",
+    "av_sync": "ascend_inference.models.scoring.av_sync.av_sync_scorer",
+    "lip_sync": "ascend_inference.models.scoring.av_sync.lip_sync_scorer",
 }
 
 # 奖励模型评分器映射
 REWARD_SCORERS = {
-    "video_reward": "ascend.models.scoring.reward.video_reward_scorer",
+    "video_reward": "ascend_inference.models.scoring.reward.video_reward_scorer",
 }
 
 
-def parse_weights(weights_str: str) -> dict[str, str]:
-    """解析 weights 参数，支持 JSON 字符串或目录路径。"""
-    if not weights_str:
+def parse_weights(weights) -> dict[str, str]:
+    """解析 weights 参数，支持 dict、JSON 字符串或目录路径。"""
+    if not weights:
         raise ValueError("weights 参数不能为空")
 
-    weights_str = weights_str.strip()
+    # 如果已经是 dict，直接返回
+    if isinstance(weights, dict):
+        return weights
+
+    weights_str = str(weights).strip()
     if weights_str.startswith("{"):
         try:
             return json.loads(weights_str)
