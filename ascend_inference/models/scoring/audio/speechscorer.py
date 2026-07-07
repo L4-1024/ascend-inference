@@ -20,7 +20,7 @@ class SpeechScorer:
 
     def _ensure_loaded(self):
         """延迟加载底层评分器"""
-        from ascend_inference.models.audio_only.utmos_scorer import UTMOSv2Scorer
+        from ascend_inference.models.scoring.audio.utmos_scorer import UTMOSv2Scorer
         utmos_weights = {"utmos_model_dir": self._weights.get("utmos_model_dir", "")}
         self._utmos_scorer = UTMOSv2Scorer(weights=utmos_weights)
 

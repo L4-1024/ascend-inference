@@ -1,0 +1,6 @@
+9c9
+< from vllm.utils.math_utils import cdiv
+---
+> from vllm.utils.math_utils import cdiv, next_power_of_2
+83a84
+>         self.next_power_of_2 = next_power_of_2

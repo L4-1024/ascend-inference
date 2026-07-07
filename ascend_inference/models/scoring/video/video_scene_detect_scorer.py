@@ -196,3 +196,7 @@ class SceneDetectScorer:
             "transnet_scene_list": transnet_scene_list,
             "transnet_scene_count": len(transnet_scene_list),
         }
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score interface expected by the scoring runner."""
+        return self.score_video(input_file)

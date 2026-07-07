@@ -99,7 +99,7 @@ class VideoScorer(ABC):
         This method provides the interface expected by the scoring runner.
         Subclasses should implement score_frames() instead.
         """
-        from .frame_loader import load_video_frames
+        from .frame_loader import FrameLoader
         
-        loaded_frames = load_video_frames(input_file)
+        loaded_frames = FrameLoader().load_video(input_file)
         return self.score_frames(loaded_frames)
