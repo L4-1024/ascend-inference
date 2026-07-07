@@ -266,3 +266,7 @@ class FacialConsistencyScorer:
             logger.error(traceback.format_exc())
             frames = self._extract_frames(video_path)
             return self._fallback_score(frames)
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score interface expected by the scoring runner."""
+        return self.score_video(input_file)

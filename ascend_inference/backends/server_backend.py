@@ -138,7 +138,12 @@ class ServerBackend(Backend):
         server_config = config.get("server", {})
 
         port = server_config.get("port", 9001 if engine == "vllm" else 30111)
-        served_model_name = server_config.get("served-model-name", config.get("model_name", ""))
+        served_model_name = (
+            server_config.get("served-model-name")
+            or config.get("model_name")
+            or config.get("model_id")
+            or os.path.basename(model_path)
+        )
 
         if engine == "vllm":
             exec_args = self._build_vllm_command(server_config, model_path, port, served_model_name)
@@ -166,7 +171,7 @@ class ServerBackend(Backend):
             else:
                 vllm_config.extend([f"--{k}", str(v)])
 
-        if "--served-model-name" not in vllm_config:
+        if "--served-model-name" not in vllm_config and served_model_name:
             vllm_config += ["--served-model-name", served_model_name]
         if "--port" not in vllm_config:
             vllm_config += ["--port", str(port)]

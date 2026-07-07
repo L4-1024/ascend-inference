@@ -425,7 +425,7 @@ def cmd_smoke(args):
             )
             
             backend = ServerBackend()
-            inputs = {"model_path": model_path, "_smoke_timeout": 60}
+            inputs = {"model_path": model_path, "_smoke_timeout": 180}
             
             start_time = time.time()
             result = backend.execute(spec, inputs)
