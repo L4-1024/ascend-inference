@@ -17,7 +17,7 @@ import torch
 import torch.nn.functional as F
 from torchvision import transforms
 
-from ascend.logging import global_logger, setup_global_logger
+from ascend_inference.logging import global_logger, setup_global_logger
 
 if global_logger is None:
     setup_global_logger()

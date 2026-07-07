@@ -1,0 +1,58 @@
+{
+    "env": {
+        "HCCL_OP_EXPANSION_MODE": "AIV",
+        "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+        "VLLM_USE_V1": "1",
+        "TASK_QUEUE_ENABLE": "1",
+        "VLLM_ASCEND_ENABLE_FUSED_MC2": "1",
+        "HCCL_BUFFSIZE": "512",
+        "OMP_PROC_BIND": "false",
+        "OMP_NUM_THREADS": "1"
+    },
+    "server": {
+        "port": 9035,
+        "tensor-parallel-size": 4,
+        "data-parallel-size": 4,
+        "quantization": "ascend",
+        "trust-remote-code": true,
+        "enable-expert-parallel": true,
+        "no-enable-prefix-caching": true,
+        "max-num-seqs": 256,
+        "max-model-len": 6144,
+        "max-num-batched-tokens": 8192,
+        "gpu-memory-utilization": 0.80,
+        "mm-processor-cache-type": "shm",
+        "compilation-config": "{\"cudagraph_capture_sizes\":[1,8,32],\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+        "additional-config": "{\"ascend_scheduler_config\":{\"enabled\":false,\"enable_chunked_prefill\":true}}"
+    },
+    "client": {
+        "server-timeout": 3600
+    },
+    "body": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful assistant."
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": "file:///workspace/ascend-sact/ascend-test/examples/_samples/single_person.jpg"
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "Analyze this image and tell me what is in it."
+                    }
+                ]
+            }
+        ],
+        "temperature": 0.7,
+        "top_p": 0.95,
+        "max_tokens": 128,
+        "stream": false
+    }
+}

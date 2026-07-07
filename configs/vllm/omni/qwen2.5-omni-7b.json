@@ -1,0 +1,36 @@
+{
+    "server": {
+        "port": 9006,
+        "tensor-parallel-size": 2,
+        "dtype": "bfloat16",
+        "allowed-local-media-path": "/workspace/ascend-sact/ascend-test/examples/_samples",
+        "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
+    },
+    "client": {
+        "server-timeout": 120
+    },
+    "body": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful assistant."
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": "file:///workspace/ascend-sact/ascend-test/examples/_samples/single_person.jpg"
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "Analyze  image and tell me what is in it."
+                    }
+                ]
+            }
+        ]
+    },
+    "model_id": "Qwen/Qwen2.5-Omni-7B"
+}

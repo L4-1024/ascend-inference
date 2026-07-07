@@ -34,7 +34,7 @@ class ModelSpec:
     """执行模式：server (HTTP 服务) 或 native (一次性 Python 执行)。"""
 
     entry: str
-    """推理入口模块路径，如 'ascend_inference.models.image_generation.glm_image'。
+    """推理入口模块路径，如 'ascend.models.image_generation.glm_image'。
     对于 server 模式，此字段指向引擎配置路径。"""
 
     # ── I/O 契约 ────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ class ModelSpec:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ModelSpec:
         """从字典反序列化。"""
-        from ascend_inference.core.io import InputMode, OutputMode
+        from ascend.core.io import InputMode, OutputMode
 
         input_data = data.get("input_schema", {})
         output_data = data.get("output_schema", {})

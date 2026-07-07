@@ -1,0 +1,54 @@
+{
+    "env": {
+        "HCCL_OP_EXPANSION_MODE": "AIV",
+        "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+        "VLLM_USE_V1": "1",
+        "TASK_QUEUE_ENABLE": "1",
+        "VLLM_ASCEND_ENABLE_FUSED_MC2": "1",
+        "VLLM_ASCEND_ENABLE_FLASHCOMM": "1",
+        "VLLM_ASCEND_ENABLE_TOPK_OPTIMIZE": "1",
+        "HCCL_BUFFSIZE": "512",
+        "OMP_PROC_BIND": "false",
+        "OMP_NUM_THREADS": "1"
+    },
+    "server": {
+        "port": 9033,
+        "tensor-parallel-size": 4,
+        "data-parallel-size": 4,
+        "quantization": "ascend",
+        "trust-remote-code": true,
+        "enable-expert-parallel": true,
+        "enable-prefix-caching": true,
+        "max-num-seqs": 128,
+        "max-model-len": 16384,
+        "max-num-batched-tokens": 8192,
+        "gpu-memory-utilization": 0.90,
+        "kv-cache-dtype": "auto",
+        "compilation-config": "{\"cudagraph_capture_sizes\":[1,2,4,8,16,32,64,128],\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+        "additional-config": "{\"ascend_scheduler_config\":{\"enabled\":true,\"enable_chunked_prefill\":true}}"
+    },
+    "client": {
+        "server-timeout": 1200
+    },
+    "body": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful assistant."
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Tell me about artificial intelligence."
+                    }
+                ]
+            }
+        ],
+        "temperature": 0.7,
+        "top_p": 0.95,
+        "max_tokens": 128,
+        "stream": false
+    }
+}

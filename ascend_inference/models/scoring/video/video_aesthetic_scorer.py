@@ -8,7 +8,7 @@ import torch
 
 from aesthetic_predictor_v2_5 import convert_v2_5_from_siglip
 
-from ascend.logging import global_logger, setup_global_logger
+from ascend_inference.logging import global_logger, setup_global_logger
 
 if global_logger is None:
     setup_global_logger()

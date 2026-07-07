@@ -1,0 +1,57 @@
+{
+    "env": {
+        "SGLANG_SET_CPU_AFFINITY": "1",
+        "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+        "STREAMS_PER_DEVICE": "32",
+        "SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT": "600",
+        "SGLANG_ENABLE_SPEC_V2": "1",
+        "SGLANG_ENABLE_OVERLAP_PLAN_STREAM": "1",
+        "SGLANG_NPU_USE_MULTI_STREAM": "1",
+        "HCCL_BUFFSIZE": "1000",
+        "HCCL_OP_EXPANSION_MODE": "AIV",
+        "HCCL_SOCKET_IFNAME": "lo",
+        "GLOO_SOCKET_IFNAME": "lo",
+        "HCCL_INTRA_ROCE_ENABLE": "0",
+        "HCCL_INTRA_PCIE_ENABLE": "1"
+    },
+    "server": {
+        "tp-size": 16,
+        "nnodes": 1,
+        "node-rank": 0,
+        "trust-remote-code": true,
+        "attention-backend": "ascend",
+        "device": "npu",
+        "chunked-prefill-size": 16384,
+        "max-prefill-tokens": 280000,
+        "host": "127.0.0.1",
+        "mem-fraction-static": 0.7,
+        "cuda-graph-bs": 8,
+        "enable-torch-compile": true,
+        "disable-cuda-graph": true,
+        "port": 30115,
+        "served-model-name": "glm-5",
+        "quantization": "modelslim",
+        "moe-a2a-backend": "deepep",
+        "deepep-mode": "auto"
+    },
+    "client": {
+        "server-timeout": 600
+    },
+    "body": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful assistant."
+            },
+            {
+                "role": "user",
+                "content": "Hello, how are you?"
+            }
+        ],
+        "temperature": 0.7,
+        "top_p": 0.95,
+        "max_tokens": 2048,
+        "stream": false
+    },
+    "model_id": "Eco-Tech/GLM-5-w4a8"
+}

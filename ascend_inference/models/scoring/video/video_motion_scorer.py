@@ -9,7 +9,7 @@ import cv2 as cv
 import numpy as np
 import torch
 
-from ascend.logging import global_logger, setup_global_logger
+from ascend_inference.logging import global_logger, setup_global_logger
 
 if global_logger is None:
     setup_global_logger()

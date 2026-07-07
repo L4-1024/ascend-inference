@@ -1,0 +1,57 @@
+{
+    "env": {
+        "HCCL_OP_EXPANSION_MODE": "AIV",
+        "OMP_PROC_BIND": "false",
+        "OMP_NUM_THREADS": "1",
+        "HCCL_BUFFSIZE": "200",
+        "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+        "VLLM_ASCEND_BALANCE_SCHEDULING": "1",
+        "VLLM_ASCEND_ENABLE_MLAPO": "1",
+        "VLLM_ASCEND_ENABLE_FLASHCOMM1": "1"
+    },
+    "server": {
+        "port": 9024,
+        "tensor-parallel-size": 8,
+        "data-parallel-size": 2,
+        "quantization": "ascend",
+        "seed": 1024,
+        "enable-expert-parallel": true,
+        "enable-prefix-caching": true,
+        "max-num-seqs": 16,
+        "max-model-len": 36864,
+        "max-num-batched-tokens": 1024,
+        "gpu-memory-utilization": 0.96,
+        "trust-remote-code": true,
+        "async-scheduling": true,
+        "enable-auto-tool-choice": true,
+        "tool-call-parser": "glm47",
+        "reasoning-parser": "glm45",
+        "compilation-config": "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\",\"cudagraph_capture_sizes\":[4,8,12,16,24,32,48,64]}",
+        "additional-config": "{\"enable_npugraph_ex\":true,\"fuse_muls_add\":true,\"multistream_overlap_shared_expert\":true}",
+        "speculative-config": "{\"num_speculative_tokens\":3,\"method\":\"deepseek_mtp\"}"
+    },
+    "client": {
+        "server-timeout": 2400
+    },
+    "body": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful assistant."
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Tell me about artificial intelligence."
+                    }
+                ]
+            }
+        ],
+        "temperature": 0.7,
+        "top_p": 0.95,
+        "max_tokens": 128,
+        "stream": false
+    }
+}

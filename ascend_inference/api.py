@@ -1,0 +1,306 @@
+"""ascend 公共 API 层。
+
+定义所有对外暴露的接口，隔离内部实现细节。
+外部使用者只需 from ascend_inference import ... 即可访问这些 API。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from ascend_inference.core.types import (
+    Engine, Backend, Domain,
+    normalize_domain, normalize_engine, normalize_dir_name,
+    DIRECTORY_NAME_MAP,
+)
+
+
+# ── 配置 API ─────────────────────────────────────────────────────────────
+
+def _get_configs_root() -> str:
+    """获取配置文件根目录（项目根目录下的 configs/）。"""
+    pkg_root = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(os.path.dirname(pkg_root), "configs")
+
+
+def get_config_path(config_ref: str) -> str:
+    """将配置引用解析为绝对文件路径。
+
+    支持以下格式：
+    - 点分路径: "configs.vllm.nlp.qwen3.5-0.8b"
+    - 向后兼容: "configs.vllm.llm.qwen3.5-0.8b" (llm → nlp)
+    - 完整路径: "ascend.configs.vllm.nlp.qwen3.5-0.8b"
+    - 斜杠路径: "configs/vllm/nlp/qwen3.5-0.8b"
+    - 简化路径: "vllm.nlp.qwen3.5-0.8b"
+
+    Args:
+        config_ref: 配置引用字符串。
+
+    Returns:
+        配置 JSON 文件的绝对路径。
+
+    Raises:
+        FileNotFoundError: 配置文件不存在。
+    """
+    ref = config_ref
+    # 向后兼容：移除 ascend.configs / ascend. 前缀
+    if ref.startswith("ascend.configs."):
+        ref = ref[len("ascend.configs."):]
+    elif ref.startswith("ascend."):
+        ref = ref[len("ascend."):]
+    # 移除 configs. 前缀
+    if ref.startswith("configs."):
+        ref = ref[len("configs."):]
+    # 也支持斜杠格式
+    ref = ref.replace("/", ".")
+    if ref.startswith("configs/"):
+        ref = ref[len("configs/"):]
+
+    parts = ref.split(".")
+
+    # 规范化目录名 (llm → nlp, vlm → vision_language)
+    if len(parts) >= 2:
+        parts[1] = normalize_dir_name(parts[1])
+
+    configs_root = _get_configs_root()
+
+    # 渐进式解析：尝试不同的目录/文件名分割点
+    for split_idx in range(len(parts) - 1, 0, -1):
+        dir_parts = parts[:split_idx]
+        file_parts = parts[split_idx:]
+        filename = ".".join(file_parts) + ".json"
+        path = os.path.join(configs_root, *dir_parts, filename)
+        if os.path.isfile(path):
+            return path
+
+    # 如果渐进式解析失败，尝试直接拼接所有部分为路径
+    path = os.path.join(configs_root, *parts) + ".json"
+    if os.path.isfile(path):
+        return path
+
+    raise FileNotFoundError(f"配置文件不存在 (引用: {config_ref})")
+
+
+def list_configs(engine: str | None = None, model_type: str | None = None) -> list[str]:
+    """列出可用的引擎配置。
+
+    Args:
+        engine: 引擎名称过滤 (如 'vllm', 'sglang', 'torch')。
+        model_type: 模型类型过滤，支持新旧名称 (如 'nlp' 或 'llm')。
+
+    Returns:
+        配置引用列表（使用新目录名）。
+    """
+    configs_root = _get_configs_root()
+    results = []
+
+    # 规范化过滤参数
+    normalized_engine = normalize_engine(engine) if engine else None
+    normalized_type = normalize_dir_name(model_type) if model_type else None
+
+    for root, dirs, files in os.walk(configs_root):
+        for f in files:
+            if not f.endswith(".json"):
+                continue
+            rel = os.path.relpath(os.path.join(root, f), configs_root)
+            rel_parts = rel.replace(os.sep, "/").split("/")
+
+            # 规范化目录名
+            normalized_parts = [normalize_dir_name(p) for p in rel_parts]
+            normalized_parts[-1] = normalized_parts[-1].removesuffix(".json")
+            ref = "configs." + ".".join(normalized_parts)
+
+            parts = ref.split(".")
+            if normalized_engine and len(parts) >= 2 and parts[1] != normalized_engine:
+                continue
+            if normalized_type and len(parts) >= 3 and parts[2] != normalized_type:
+                continue
+
+            results.append(ref)
+
+    return sorted(results)
+
+
+def get_required_cards(config_ref: str) -> int:
+    """从配置中推断模型需要的 NPU 卡数。
+
+    推断规则：
+    - vLLM: tensor-parallel-size × data-parallel-size
+    - SGLang: tp-size × dp-size
+
+    Args:
+        config_ref: 配置引用字符串。
+
+    Returns:
+        需要的 NPU 卡数。
+    """
+    config_path = get_config_path(config_ref)
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config = json.load(f)
+
+    server = config.get('server', {})
+
+    # vLLM 格式
+    tp = server.get('tensor-parallel-size', 1)
+    dp = server.get('data-parallel-size', 1)
+
+    # SGLang 格式（如果 vLLM 参数不存在）
+    if tp == 1 and dp == 1:
+        tp = server.get('tp-size', 1)
+        dp = server.get('dp-size', 1)
+
+    return tp * dp
+
+
+# ── 模型 API ─────────────────────────────────────────────────────────────
+
+@dataclass
+class ModelInfo:
+    """模型信息。"""
+    name: str
+    """模型名称（从配置引用推导）。"""
+    config_ref: str
+    """配置引用，如 'configs.vllm.nlp.qwen3.5-0.8b'。"""
+    engine: str
+    """引擎名称，如 'vllm', 'sglang', 'torch'。"""
+    domain: str
+    """能力域，如 'nlp', 'vision_language', 'omni'。"""
+    num_cards: int
+    """需要的 NPU 卡数。"""
+    port: int | None = None
+    """服务端口。"""
+    model_id: str = ""
+    """ModelScope/HuggingFace 模型 ID，如 'Qwen/Qwen3.5-27B'。"""
+    trust_remote_code: bool = False
+    """是否信任远程代码。"""
+
+    @property
+    def model_type(self) -> str:
+        """向后兼容属性，等同于 domain。"""
+        return self.domain
+
+    def to_dict(self) -> dict[str, Any]:
+        """序列化为字典。"""
+        return {
+            "name": self.name,
+            "config_ref": self.config_ref,
+            "engine": self.engine,
+            "domain": self.domain,
+            "model_type": self.domain,
+            "num_cards": self.num_cards,
+            "port": self.port,
+            "model_id": self.model_id,
+            "trust_remote_code": self.trust_remote_code,
+        }
+
+
+def list_models(
+    engine: str | None = None,
+    model_type: str | None = None,
+    domain: str | None = None,
+    min_cards: int | None = None,
+    max_cards: int | None = None,
+) -> list[ModelInfo]:
+    """列出可用模型。
+
+    从配置文件中提取模型信息，支持多维度过滤。
+
+    Args:
+        engine: 引擎名称过滤 (如 'vllm', 'sglang', 'torch')。
+        model_type: 模型类型过滤（向后兼容，等同于 domain 参数）。
+        domain: 能力域过滤 (如 'nlp', 'vision_language', 'omni')。
+        min_cards: 最小卡数过滤。
+        max_cards: 最大卡数过滤。
+
+    Returns:
+        ModelInfo 列表。
+    """
+    # model_type 和 domain 合并，优先使用 domain
+    type_filter = domain or model_type
+    config_refs = list_configs(engine=engine, model_type=type_filter)
+    models = []
+
+    for ref in config_refs:
+        try:
+            info = _parse_model_info(ref)
+            if min_cards is not None and info.num_cards < min_cards:
+                continue
+            if max_cards is not None and info.num_cards > max_cards:
+                continue
+            models.append(info)
+        except Exception:
+            # 跳过无法解析的配置
+            continue
+
+    return models
+
+
+def get_model_info(config_ref: str) -> ModelInfo:
+    """获取单个模型的详细信息。
+
+    Args:
+        config_ref: 配置引用字符串。
+
+    Returns:
+        ModelInfo 实例。
+
+    Raises:
+        FileNotFoundError: 配置文件不存在。
+    """
+    return _parse_model_info(config_ref)
+
+
+def _parse_model_info(config_ref: str) -> ModelInfo:
+    """从配置引用解析模型信息。"""
+    config_path = get_config_path(config_ref)
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config = json.load(f)
+
+    # 解析配置引用获取 engine 和 domain
+    # configs.vllm.nlp.xxx -> engine=vllm, domain=nlp
+    parts = config_ref.split(".")
+    engine = parts[1] if len(parts) >= 2 else "unknown"
+    domain = normalize_domain(parts[2]) if len(parts) >= 3 else "unknown"
+
+    # 从配置引用提取模型名称
+    if len(parts) > 3:
+        name = ".".join(parts[3:])
+    elif parts:
+        name = parts[-1]
+    else:
+        name = "unknown"
+
+    server = config.get('server', {})
+    num_cards = get_required_cards(config_ref)
+    model_id = config.get('model_id', '')
+
+    return ModelInfo(
+        name=name,
+        config_ref=config_ref,
+        engine=engine,
+        domain=domain,
+        num_cards=num_cards,
+        model_id=model_id,
+        port=server.get('port'),
+        trust_remote_code=server.get('trust-remote-code', False),
+    )
+
+
+# ── 公共 API 导出列表 ────────────────────────────────────────────────────
+
+__all__ = [
+    # 类型定义
+    "Engine", "Backend", "Domain",
+    # 配置 API
+    "get_config_path",
+    "list_configs",
+    "get_required_cards",
+    # 模型 API
+    "ModelInfo",
+    "list_models",
+    "get_model_info",
+]

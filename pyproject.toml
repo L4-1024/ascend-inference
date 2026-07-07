@@ -12,7 +12,8 @@ dependencies = [
 "Homepage" = "https://gitcode.com/Ascend-SACT/ascend-inference"
 
 [project.scripts]
-ascend-inference = "ascend_inference.__main__:main"
+run = "ascend_inference.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["ascend_inference*"]
+exclude = ["ascend_inference.thirdparty*"]

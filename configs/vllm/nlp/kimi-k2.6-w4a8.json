@@ -1,0 +1,64 @@
+{
+    "env": {
+        "VLLM_USE_V1": "1",
+        "VLLM_ENGINE_READY_TIMEOUT_S": "6000",
+        "OMP_PROC_BIND": "false",
+        "OMP_NUM_THREADS": "8",
+        "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+        "TASK_QUEUE_ENABLE": "1",
+        "VLLM_ASCEND_BALANCE_SCHEDULING": "1",
+        "VLLM_ASCEND_ENABLE_FUSED_MC2": "1",
+        "VLLM_ASCEND_ENABLE_TOPK_OPTIMIZE": "1",
+        "VLLM_ASCEND_ENABLE_DBO": "1",
+        "VLLM_ASCEND_FUSION_OP_TRANSPOSE_KV_CACHE_BY_BLOCK": "1",
+        "HCCL_BUFFSIZE": "1024",
+        "HCCL_OP_EXPANSION_MODE": "AIV",
+        "HCCL_INTRA_ROCE_ENABLE": "1",
+        "MULTI_STREAM_MEMORY_REUSE": "2"
+    },
+    "server": {
+        "port": 9025,
+        "tensor-parallel-size": 16,
+        "quantization": "ascend",
+        "seed": 42,
+        "enable-expert-parallel": true,
+        "trust-remote-code": true,
+        "max-num-seqs": 48,
+        "max-model-len": 262144,
+        "max-num-batched-tokens": 11288,
+        "gpu-memory-utilization": 0.95,
+        "async-scheduling": true,
+        "enable-prefix-caching": true,
+        "enable-auto-tool-choice": true,
+        "tool-call-parser": "kimi_k2",
+        "reasoning-parser": "kimi_k2",
+        "mm-processor-cache-gb": 0,
+        "mm-encoder-tp-mode": "data",
+        "compilation-config": "{\"cudagraph_capture_sizes\":[1,2,4,8,16,32,48],\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+        "additional-config": "{\"multistream_overlap_shared_expert\":true}"
+    },
+    "client": {
+        "server-timeout": 2400
+    },
+    "body": {
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful assistant."
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Tell me about artificial intelligence."
+                    }
+                ]
+            }
+        ],
+        "temperature": 0.7,
+        "top_p": 0.95,
+        "max_tokens": 128,
+        "stream": false
+    }
+}
