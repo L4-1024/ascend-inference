@@ -155,3 +155,10 @@ class LipSyncScorer:
     @staticmethod
     def _fallback_score() -> dict[str, Any]:
         return {"lse_d": -1.0, "lse_c": -1.0, "lip_sync_confidence": -1.0}
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score video from input file.
+        
+        This method provides the interface expected by the scoring runner.
+        """
+        return self.score_video(input_file)

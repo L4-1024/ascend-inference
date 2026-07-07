@@ -154,6 +154,7 @@ def infer(
     model_path: str,
     output: str,
     audio_path: str = "",
+    input_file: str = "",
     prompt: str = None,
     backend: str = "auto",
     **kwargs
@@ -171,6 +172,8 @@ def infer(
     Returns:
         输出文件路径。
     """
+    if not audio_path and input_file:
+        audio_path = input_file
     if not audio_path:
         raise ValueError("audio_path 参数不能为空")
 

@@ -265,3 +265,10 @@ class AudioQualityScorer:
             "clap_score": round(clap_score, 4),
             "clap_confidence": 0.9,
         }
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score audio quality from input file.
+        
+        This method provides the interface expected by the scoring runner.
+        """
+        return self.score_audio(input_file)

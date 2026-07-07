@@ -235,3 +235,10 @@ class AVSyncScorer:
         finally:
             if tmp_audio_path and os.path.exists(tmp_audio_path):
                 os.unlink(tmp_audio_path)
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score video from input file.
+        
+        This method provides the interface expected by the scoring runner.
+        """
+        return self.score_video(input_file)

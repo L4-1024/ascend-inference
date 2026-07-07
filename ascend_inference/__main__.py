@@ -306,6 +306,12 @@ def run_native_mode(args):
         inputs["prompt"] = args.prompt
     if args.input_file:
         inputs["input_file"] = args.input_file
+    if hasattr(args, 'text') and args.text:
+        inputs["text"] = args.text
+    if hasattr(args, 'audio_path') and args.audio_path:
+        inputs["audio_path"] = args.audio_path
+    if hasattr(args, 'language') and args.language:
+        inputs["language"] = args.language
     if args.height is not None:
         inputs["height"] = args.height
     if args.width is not None:
@@ -419,7 +425,7 @@ def cmd_smoke(args):
             )
             
             backend = ServerBackend()
-            inputs = {"model_path": model_path}
+            inputs = {"model_path": model_path, "_smoke_timeout": 60}
             
             start_time = time.time()
             result = backend.execute(spec, inputs)
@@ -462,6 +468,9 @@ def main():
         parser.add_argument("--domain", type=str, default="unknown", help="能力域")
         parser.add_argument("--prompt", type=str, help="文本提示")
         parser.add_argument("--input_file", type=str, help="输入文件路径")
+        parser.add_argument("--text", type=str, help="文本输入（TTS 等）")
+        parser.add_argument("--audio_path", type=str, help="音频文件路径")
+        parser.add_argument("--language", type=str, help="语言参数")
         parser.add_argument("--height", type=int, help="图像/视频高度")
         parser.add_argument("--width", type=int, help="图像/视频宽度")
         parser.add_argument("--num_inference_steps", type=int, help="推理步数")

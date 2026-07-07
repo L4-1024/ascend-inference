@@ -71,10 +71,12 @@ class ServerBackend(Backend):
                 text=True,
             )
 
-            # 等待就绪
-            server_timeout = config.get("client", {}).get("server-timeout", 120)
-            if not self._wait_for_server(api_root, server_timeout):
-                raise TimeoutError(f"服务启动超时 ({server_timeout}s)")
+            # 等待就绪（支持冒烟测试短超时）
+            smoke_timeout = inputs.pop("_smoke_timeout", None)
+            server_timeout = smoke_timeout or config.get("client", {}).get("server-timeout", 120)
+            ready, err_msg = self._wait_for_server(api_root, server_timeout, proc)
+            if not ready:
+                raise RuntimeError(err_msg)
 
             logger.info(f"服务已就绪: {api_root}")
 
@@ -194,21 +196,30 @@ class ServerBackend(Backend):
 
         return [sys.executable, "-m", "sglang.launch_server", "--model-path", model_path] + sglang_config
 
-    def _wait_for_server(self, api_root: str, timeout: int) -> bool:
-        """等待服务就绪。"""
+    def _wait_for_server(self, api_root: str, timeout: int, proc: subprocess.Popen | None = None) -> tuple[bool, str]:
+        """等待服务就绪。
+
+        如果提供了 proc，会检测进程是否提前退出，避免无意义地等待完整超时。
+
+        Returns:
+            (ready, error_msg): ready 为 True 表示服务就绪；为 False 时 error_msg 说明原因。
+        """
         health_url = f"{api_root}/models"
         start_time = time.time()
 
         while time.time() - start_time < timeout:
+            # 提前检测进程是否已退出
+            if proc is not None and proc.poll() is not None:
+                return False, f"服务进程已退出 (退出码: {proc.returncode})"
             try:
                 response = requests.get(health_url, timeout=5)
                 if response.status_code == 200:
-                    return True
+                    return True, ""
             except requests.RequestException:
                 pass
             time.sleep(2)
 
-        return False
+        return False, f"服务启动超时 ({timeout}s)"
 
     def _call_api(self, api_root: str, model_name: str, config: dict[str, Any]) -> dict[str, Any]:
         """调用 API。"""

@@ -273,6 +273,13 @@ def infer(
     if not backend:
         raise ValueError("backend 参数不能为空")
 
+    # input_file 作为 fallback
+    input_file = kwargs.get('input_file', '')
+    if not video_path and input_file:
+        video_path = input_file
+    if not audio_path and input_file:
+        audio_path = input_file
+
     try:
         if backend == "stable_audio":
             result = run_stable_audio(model_path, text, duration, output_audio)

@@ -5,6 +5,7 @@ SpeechScorer - 综合语音质量评分器
 import os
 import json
 import numpy as np
+from typing import Any
 
 DEVICE = "cpu"
 
@@ -69,3 +70,10 @@ class SpeechScorer:
             "audio_file": os.path.basename(audio_path),
             "success": True,
         }
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score audio from input file.
+        
+        This method provides the interface expected by the scoring runner.
+        """
+        return self.score_audio(input_file)

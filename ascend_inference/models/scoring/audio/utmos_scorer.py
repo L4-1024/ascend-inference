@@ -253,3 +253,10 @@ class UTMOSv2Scorer:
             import traceback
             logger.error(traceback.format_exc())
             return self._fallback_score(y)
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score audio from input file.
+        
+        This method provides the interface expected by the scoring runner.
+        """
+        return self.score_audio(input_file)

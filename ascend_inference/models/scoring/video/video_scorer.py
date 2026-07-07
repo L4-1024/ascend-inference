@@ -92,3 +92,14 @@ class VideoScorer(ABC):
     @abstractmethod
     def score_frames(self, loaded_frames: LoadedFrames) -> dict[str, Any]:
         raise NotImplementedError
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Load video frames and score them.
+        
+        This method provides the interface expected by the scoring runner.
+        Subclasses should implement score_frames() instead.
+        """
+        from .frame_loader import load_video_frames
+        
+        loaded_frames = load_video_frames(input_file)
+        return self.score_frames(loaded_frames)

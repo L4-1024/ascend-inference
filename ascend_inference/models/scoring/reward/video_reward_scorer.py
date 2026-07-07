@@ -140,3 +140,10 @@ class VideoRewardScorer:
             return dict(REWARD_INIT_RESULT)
         
         return self._fallback_score(video_path, prompt)
+
+    def score(self, input_file: str, weights: dict[str, str] | None = None, **kwargs) -> dict[str, Any]:
+        """Score video from input file.
+        
+        This method provides the interface expected by the scoring runner.
+        """
+        return self.score_video(input_file)
