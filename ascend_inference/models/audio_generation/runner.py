@@ -241,3 +241,69 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def infer(
+    model_path: str,
+    output: str,
+    backend: str = "",
+    text: str = "A peaceful ambient soundscape",
+    duration: float = 10.0,
+    audio_path: str = None,
+    video_path: str = None,
+    output_audio: str = None,
+    **kwargs
+) -> str:
+    """执行音频生成推理。
+
+    Args:
+        model_path: 模型权重路径。
+        output: 输出 JSON 文件路径。
+        backend: 音频生成后端 (stable_audio/mmaudio/beats)。
+        text: 文本提示。
+        duration: 音频时长（秒）。
+        audio_path: 输入音频路径（用于 BEATs）。
+        video_path: 输入视频路径（用于 MMAudio）。
+        output_audio: 输出音频文件路径。
+        **kwargs: 额外参数。
+
+    Returns:
+        输出文件路径。
+    """
+    if not backend:
+        raise ValueError("backend 参数不能为空")
+
+    try:
+        if backend == "stable_audio":
+            result = run_stable_audio(model_path, text, duration, output_audio)
+        elif backend == "mmaudio":
+            result = run_mmaudio(model_path, text, video_path, output_audio)
+        elif backend == "beats":
+            result = run_beats(model_path, audio_path)
+        else:
+            result = {"success": False, "error": f"未知的 backend: {backend}"}
+    except Exception as e:
+        result = {
+            "success": False,
+            "error": str(e),
+            "engine": backend,
+            "model_path": model_path,
+        }
+        import traceback
+        traceback.print_exc()
+
+    # 保存结果
+    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+    with open(output, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False)
+
+    print(f"Result saved to {output}")
+    if result.get("success"):
+        print(f"✓ {backend} inference completed")
+        print(f"  Inference time: {result.get('inference_time_sec', 'N/A')}s")
+        if result.get("output_audio"):
+            print(f"  Audio saved to: {result['output_audio']}")
+    else:
+        print(f"✗ {backend} inference failed: {result.get('error')}")
+
+    return output

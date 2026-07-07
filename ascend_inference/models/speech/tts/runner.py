@@ -444,3 +444,60 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def infer(
+    model_path: str,
+    output: str,
+    text: str = "",
+    **kwargs
+) -> str:
+    """执行语音合成推理。
+
+    Args:
+        model_path: 模型权重路径。
+        output: 输出 JSON 文件路径。
+        text: 输入文本。
+        **kwargs: 额外参数。
+
+    Returns:
+        输出文件路径。
+    """
+    import json
+    import os
+    import time
+
+    if not text:
+        raise ValueError("text 参数不能为空")
+
+    start_time = time.time()
+    try:
+        import sys
+        old_argv = sys.argv
+        sys.argv = ['runner', '--model_path', model_path, '--text', text, '--output_file', output]
+        try:
+            main()
+        except SystemExit:
+            pass
+        sys.argv = old_argv
+        
+        if os.path.exists(output):
+            with open(output, 'r') as f:
+                result = json.load(f)
+            if not result.get('success'):
+                raise Exception(result.get('error', 'TTS failed'))
+        else:
+            raise Exception("Output file not created")
+    except Exception as e:
+        result = {
+            "success": False,
+            "error": str(e),
+            "engine": "tts",
+            "model_path": model_path,
+            "text": text,
+        }
+        os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+        with open(output, "w", encoding="utf-8") as f:
+            json.dump(result, f, indent=2, ensure_ascii=False)
+
+    return output

@@ -148,3 +148,60 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def infer(
+    model_path: str,
+    output: str,
+    audio_path: str = "",
+    prompt: str = None,
+    backend: str = "auto",
+    **kwargs
+) -> str:
+    """执行音频理解推理。
+
+    Args:
+        model_path: 模型权重路径。
+        output: 输出 JSON 文件路径。
+        audio_path: 输入音频文件路径。
+        prompt: 文本提示（默认：'Describe this audio.'）。
+        backend: 后端类型（默认：auto）。
+        **kwargs: 额外参数。
+
+    Returns:
+        输出文件路径。
+    """
+    if not audio_path:
+        raise ValueError("audio_path 参数不能为空")
+
+    try:
+        result = run_moss_audio(
+            model_path=model_path,
+            audio_path=audio_path,
+            prompt=prompt,
+            backend=backend,
+        )
+    except Exception as e:
+        result = {
+            "success": False,
+            "error": str(e),
+            "engine": "moss_audio",
+            "model_path": model_path,
+            "audio_file": os.path.basename(audio_path),
+        }
+        import traceback
+        traceback.print_exc()
+
+    # 保存结果
+    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+    with open(output, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False)
+
+    print(f"Result saved to {output}")
+    if result.get("success"):
+        print(f"Output text: {result.get('output_text', '')[:200]}")
+        print(f"Inference: {result['inference_time_sec']}s")
+    else:
+        print(f"Error: {result.get('error')}")
+
+    return output

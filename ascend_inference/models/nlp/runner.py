@@ -95,3 +95,50 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def infer(
+    model_path: str,
+    output: str,
+    text: str = "这是一个测试文本",
+    task: str = "embedding",
+    **kwargs
+) -> str:
+    """执行 NLP 推理（embedding 提取）。
+
+    Args:
+        model_path: 模型权重路径。
+        output: 输出 JSON 文件路径。
+        text: 输入文本。
+        task: 任务类型（embedding/classification）。
+
+    Returns:
+        输出文件路径。
+    """
+    import os
+    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+    
+    try:
+        result = run_macbert(model_path, text, task=task)
+    except Exception as e:
+        result = {
+            "success": False,
+            "error": str(e),
+            "engine": "macbert",
+            "model_path": model_path,
+        }
+        import traceback
+        traceback.print_exc()
+    
+    with open(output, "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+    
+    print(f"Result saved to {output}")
+    if result.get("success"):
+        print(f"Embedding dim: {result['embedding_dim']}")
+        print(f"CLS norm: {result['cls_embedding_norm']}")
+        print(f"Inference: {result['inference_time_sec']}s")
+    else:
+        print(f"Error: {result.get('error')}")
+    
+    return output

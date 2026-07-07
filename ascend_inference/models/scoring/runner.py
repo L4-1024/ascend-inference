@@ -174,3 +174,42 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def infer(
+    model_path: str,
+    output: str,
+    scorer: str = "",
+    input_file: str = "",
+    weights: str = "",
+    **kwargs: Any,
+) -> str:
+    """执行评测打分推理。
+
+    Args:
+        model_path: 模型权重路径（未使用，评分器通过 weights 参数指定）。
+        output: 输出 JSON 文件路径。
+        scorer: 评分器名称。
+        input_file: 输入文件路径。
+        weights: 权重路径（JSON 字符串或目录）。
+        **kwargs: 额外参数。
+
+    Returns:
+        输出文件路径。
+    """
+    if not scorer:
+        raise ValueError("scorer 参数不能为空")
+    if not input_file:
+        raise ValueError("input_file 参数不能为空")
+    if not weights:
+        raise ValueError("weights 参数不能为空")
+
+    weights_dict = parse_weights(weights)
+    result = run_scorer(scorer, input_file, output, weights_dict, **kwargs)
+
+    if result.get("success"):
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print(f"评分失败: {result.get('error')}", file=sys.stderr)
+
+    return output
