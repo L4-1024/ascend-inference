@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.urls]
-"Homepage" = "https://gitcode.com/leland17/ascend-inference"
+"Homepage" = "https://gitcode.com/Ascend-SACT/ascend-inference"
 
 [project.scripts]
 ascend-inference = "ascend_inference.__main__:main"
