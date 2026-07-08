@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -17,12 +17,22 @@ def _get_global_config_path() -> str:
     return os.path.join(os.path.dirname(os.path.dirname(pkg_root)), "configs", "global.json")
 
 
+# 默认评分模型分类定义
+DEFAULT_SCORING_CATEGORIES = {
+    "audio": "audio-evaluation",
+    "video": "video-evaluation",
+    "av_sync": "av-evaluation",
+    "reward": "reward-evaluation",
+}
+
+
 @dataclass
 class GlobalConfig:
     """全局路径配置。"""
     models: str
     outputs: str
     media_eval_models: str = ""
+    scoring_categories: dict[str, str] = field(default_factory=dict)
 
 
 def get_global_config() -> GlobalConfig:
@@ -31,7 +41,6 @@ def get_global_config() -> GlobalConfig:
     环境变量优先级（逐键覆盖）：
       - GLOBAL_MODELS / GLOBAL_OUTPUTS / GLOBAL_MEDIA_EVAL_MODELS（ascend-test 既有约定）
       - MODEL_DIR（ascend-inference 既有约定，仅作用于 models，向后兼容）
-      - ASCEND_MODEL_DIR（历史遗留，仅作用于 models，最低优先级）
 
     media_eval_models 兜底：当其指向目录不存在时，回退到 <models>/video-audio-models。
     """
@@ -48,10 +57,6 @@ def get_global_config() -> GlobalConfig:
     if os.environ.get("MODEL_DIR") and not os.environ.get("GLOBAL_MODELS"):
         data["models"] = os.environ["MODEL_DIR"]
 
-    # 历史遗留：ASCEND_MODEL_DIR 作用于 models（最低优先级，仅当 GLOBAL_MODELS 与 MODEL_DIR 均未设置时）
-    if os.environ.get("ASCEND_MODEL_DIR") and not os.environ.get("GLOBAL_MODELS") and not os.environ.get("MODEL_DIR"):
-        data["models"] = os.environ["ASCEND_MODEL_DIR"]
-
     # media_eval_models 兜底
     media_eval_dir = data.get("media_eval_models", "")
     if not media_eval_dir or not os.path.isdir(media_eval_dir):
@@ -59,8 +64,47 @@ def get_global_config() -> GlobalConfig:
         if os.path.isdir(fallback):
             data["media_eval_models"] = fallback
 
+    # 加载评分模型分类定义，使用默认值兜底
+    scoring_categories = data.get("scoring_categories", DEFAULT_SCORING_CATEGORIES.copy())
+
     return GlobalConfig(
         models=data.get("models", ""),
         outputs=data.get("outputs", ""),
         media_eval_models=data.get("media_eval_models", ""),
+        scoring_categories=scoring_categories,
     )
+
+
+def get_scoring_weight_path(category: str, model_name: str) -> str:
+    """获取评分模型权重路径。
+
+    Args:
+        category: 评分模型分类（audio/video/av_sync/reward）
+        model_name: 模型名称
+
+    Returns:
+        完整的权重路径
+
+    Raises:
+        ValueError: 如果分类不存在
+    """
+    config = get_global_config()
+    
+    if category not in config.scoring_categories:
+        available = ", ".join(config.scoring_categories.keys())
+        raise ValueError(
+            f"未知的评分模型分类: {category}。可用分类: {available}"
+        )
+    
+    category_dir = config.scoring_categories[category]
+    return os.path.join(config.media_eval_models, category_dir, model_name)
+
+
+def list_scoring_categories() -> dict[str, str]:
+    """列出所有评分模型分类。
+
+    Returns:
+        分类名称到目录名的映射
+    """
+    config = get_global_config()
+    return config.scoring_categories.copy()

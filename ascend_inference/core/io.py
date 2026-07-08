@@ -90,3 +90,59 @@ FILE_AND_JSON_OUTPUT = OutputSchema(
     min_size_bytes=1,
     required_json_keys=["success"],
 )
+
+
+def get_schema_for_domain(domain: str) -> tuple[InputSchema, OutputSchema]:
+    """根据 domain 返回合适的 InputSchema 和 OutputSchema。
+    
+    Args:
+        domain: 模型能力域（如 llm, vision_language, omni 等）
+        
+    Returns:
+        (InputSchema, OutputSchema) 元组
+    """
+    # LLM 模型：纯文本输入，文本输出
+    if domain == "llm":
+        return TEXT_INPUT, TEXT_OUTPUT
+    
+    # 视觉语言模型：文本+图片输入，文本输出
+    elif domain == "vision_language":
+        return MIXED_TEXT_FILE_INPUT, TEXT_OUTPUT
+    
+    # 全模态模型：文本+多种文件输入，文本输出
+    elif domain == "omni":
+        omni_input = InputSchema(
+            mode=InputMode.MIXED,
+            required_fields=["prompt"],
+            optional_fields=["input_file", "audio_path", "video_path"],
+        )
+        return omni_input, TEXT_OUTPUT
+    
+    # 图像生成模型：文本输入，图片输出
+    elif domain == "image_generation":
+        return TEXT_INPUT, FILE_OUTPUT_IMAGE
+    
+    # 视频生成模型：文本输入，视频输出
+    elif domain == "video_generation":
+        return TEXT_INPUT, FILE_OUTPUT_VIDEO
+    
+    # 音频生成模型（TTS）：文本输入，音频输出
+    elif domain == "audio_generation":
+        return TEXT_INPUT, FILE_OUTPUT_AUDIO
+    
+    # 音频理解模型：音频+文本输入，文本输出
+    elif domain == "audio_understanding":
+        audio_input = InputSchema(
+            mode=InputMode.MIXED,
+            required_fields=["audio_path"],
+            optional_fields=["prompt"],
+        )
+        return audio_input, TEXT_OUTPUT
+    
+    # 评分模型：文件输入，JSON 输出
+    elif domain == "scoring":
+        return FILE_INPUT, JSON_OUTPUT
+    
+    # 默认：纯文本输入输出
+    else:
+        return TEXT_INPUT, TEXT_OUTPUT
