@@ -93,10 +93,12 @@ class TextAlignmentScorer(VideoScorer):
                 tokenizer_path = os.path.join(viclip_dir, "bpe_simple_vocab_16e6.txt.gz")
             
             self.__class__._tokenizer = SimpleTokenizer(tokenizer_path)
-            
+
+            # ViCLIP checkpoint: 优先用 weights.viclip_model；回退到 viclip_dir 下的标准文件名
+            pretrain = self._weights.get("viclip_model", "") or os.path.join(viclip_dir, "ViClip-InternVid-10M-FLT.pth")
             self.__class__._model = ViCLIP(
                 tokenizer=self.__class__._tokenizer,
-                pretrain=os.path.join(viclip_dir, "vit_l_14_336"),
+                pretrain=pretrain,
             )
             self.__class__._model = self.__class__._model.to(self._device).eval()
             

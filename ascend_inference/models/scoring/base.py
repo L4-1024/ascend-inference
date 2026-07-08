@@ -29,7 +29,7 @@ class ScorerBase(ABC):
         weights: dict[str, str] | str,
         **kwargs: Any,
     ) -> dict[str, Any]:
-        """统一推理入口（供 NativeBackend 调用）。
+        """统一推理入口（供 OfflineBackend 调用）。
 
         Args:
             input_file: 输入文件路径。

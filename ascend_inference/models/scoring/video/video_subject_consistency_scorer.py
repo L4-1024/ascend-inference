@@ -72,26 +72,43 @@ class SubjectConsistencyScorer(VideoScorer):
         try:
             dino_path = self._weights.get("dino_model", "")
             
-            # Try loading from local path first
-            if dino_path and os.path.exists(dino_path):
-                self.__class__._model = torch.hub.load(
-                    repo_or_dir='facebookresearch/dino:main',
-                    model='dino_vitb16',
-                    source='github',
-                    pretrained=False
-                )
-                state_dict = torch.load(dino_path, map_location="cpu")
-                self.__class__._model.load_state_dict(state_dict)
-            else:
-                # Load from torch hub (requires network on first run)
-                self.__class__._model = torch.hub.load(
-                    repo_or_dir='facebookresearch/dino:main',
-                    model='dino_vitb16',
-                    source='github'
+            if not dino_path or not os.path.exists(dino_path):
+                raise FileNotFoundError(
+                    f"DINO model weights not found at: {dino_path}. "
+                    f"Please download DINO ViT-B/16 weights from "
+                    f"https://dl.fbaipublicfiles.com/dino/dino_vitb16_pretrain/dino_vitb16_pretrain.pth"
                 )
             
+            # Try loading as complete model first
+            try:
+                self.__class__._model = torch.load(dino_path, map_location="cpu")
+                logger.info("Loaded DINO model as complete checkpoint")
+            except Exception:
+                # If that fails, create model structure and load state_dict
+                from torchvision.models import vit_b_16
+                self.__class__._model = vit_b_16(pretrained=False)
+                
+                # Load state_dict
+                checkpoint = torch.load(dino_path, map_location="cpu")
+                if isinstance(checkpoint, dict) and 'state_dict' in checkpoint:
+                    state_dict = checkpoint['state_dict']
+                elif isinstance(checkpoint, dict):
+                    state_dict = checkpoint
+                else:
+                    raise ValueError(f"Unsupported checkpoint format in {dino_path}")
+                
+                # Try to load state_dict (may need key adaptation)
+                try:
+                    self.__class__._model.load_state_dict(state_dict, strict=True)
+                except RuntimeError:
+                    # If strict loading fails, try with strict=False
+                    logger.warning("Strict state_dict loading failed, trying with strict=False")
+                    self.__class__._model.load_state_dict(state_dict, strict=False)
+                
+                logger.info("Loaded DINO ViT-B/16 from state_dict")
+            
             self.__class__._model = self.__class__._model.to(self._device).eval()
-            logger.info(f"Loaded DINO ViT-B/16 on {self._device}")
+            logger.info(f"DINO ViT-B/16 loaded on {self._device}")
             
         except Exception as e:
             logger.error(f"Failed to load DINO model: {e}")

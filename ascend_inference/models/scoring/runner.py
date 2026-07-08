@@ -160,7 +160,6 @@ def run_scorer(
     with open(output, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False)
 
-    logger.info(f"评分结果已保存: {output}")
     return result
 
 

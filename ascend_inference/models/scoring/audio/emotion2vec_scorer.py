@@ -73,7 +73,7 @@ class Emotion2VecScorer:
 
         # Extract model path from weights
         if isinstance(weights, dict):
-            model_path = weights.get("model_path", weights.get("_dir", ""))
+            model_path = weights.get("model_dir", weights.get("model_path", weights.get("_dir", "")))
         else:
             model_path = weights
 

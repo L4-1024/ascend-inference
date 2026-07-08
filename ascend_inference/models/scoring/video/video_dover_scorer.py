@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,11 @@ import numpy as np
 import torch
 
 from ascend_inference.logging import global_logger, setup_global_logger
+
+# 添加 thirdparty 到 sys.path，用于导入 DOVER
+_thirdparty_dir = Path(__file__).parent.parent.parent.parent / "thirdparty"
+if _thirdparty_dir.exists() and str(_thirdparty_dir) not in sys.path:
+    sys.path.insert(0, str(_thirdparty_dir))
 
 if global_logger is None:
     setup_global_logger()
@@ -36,23 +42,42 @@ class DoverScorer(VideoScorer):
     
     _model = None
 
-    def __init__(self, weights: dict[str, str]) -> None:
+    def __init__(self, weights: dict) -> None:
         self._device = DEVICE
-        self._weights_dir = Path(weights.get("dover_weights", "")).expanduser()
+        
+        # Parse weights configuration - support both old (string) and new (dict) format
+        dover_weights = weights.get("dover_weights", {})
+        convnext_weights = weights.get("convnext_weights", {})
+        
+        # Extract paths from dict format or use string directly
+        if isinstance(dover_weights, dict):
+            self._weights_file = Path(dover_weights.get("path", "")).expanduser()
+            self._dover_meta = dover_weights
+        else:
+            self._weights_file = Path(dover_weights).expanduser()
+            self._dover_meta = {"path": dover_weights}
+            
+        if isinstance(convnext_weights, dict):
+            self._convnext_file = Path(convnext_weights.get("path", "")).expanduser()
+            self._convnext_meta = convnext_weights
+        else:
+            self._convnext_file = Path(convnext_weights).expanduser() if convnext_weights else None
+            self._convnext_meta = {"path": convnext_weights} if convnext_weights else {}
+        
         self._check_model_weight()
         self._ensure_loaded()
 
     def _check_model_weight(self) -> None:
-        if not self._weights_dir.exists():
-            raise FileNotFoundError(f"DOVER weights dir not found: {self._weights_dir}")
+        if not self._weights_file.exists():
+            raise FileNotFoundError(f"DOVER weights file not found: {self._weights_file}")
         
-        # Look for pretrained weights
-        weight_files = list(self._weights_dir.glob("*.pt")) + list(self._weights_dir.glob("*.pth"))
-        if not weight_files:
-            raise FileNotFoundError(f"No DOVER weight files found in: {self._weights_dir}")
+        logger.info(f"Using DOVER weights: {self._weights_file}")
         
-        self._weight_file = weight_files[0]
-        logger.info(f"Using DOVER weights: {self._weight_file}")
+        if self._convnext_file and not self._convnext_file.exists():
+            logger.warning(f"ConvNeXt weights file not found: {self._convnext_file}")
+            self._convnext_file = None
+        elif self._convnext_file:
+            logger.info(f"Using ConvNeXt weights: {self._convnext_file}")
 
     def _ensure_loaded(self) -> None:
         if self.__class__._model is not None:
@@ -60,6 +85,11 @@ class DoverScorer(VideoScorer):
         
         try:
             from dover.models import DOVER
+            from dover.models.conv_backbone import set_local_weights
+            
+            # Set local convnext weights path to avoid downloading
+            if self._convnext_file:
+                set_local_weights({"convnext_tiny": str(self._convnext_file)})
             
             # Initialize DOVER model with correct config from dover.yml
             model = DOVER(
@@ -82,7 +112,7 @@ class DoverScorer(VideoScorer):
             )
             
             # Load pretrained weights
-            state_dict = torch.load(self._weight_file, map_location="cpu", weights_only=False)
+            state_dict = torch.load(str(self._weights_file), map_location="cpu", weights_only=False)
             if "model_state_dict" in state_dict:
                 state_dict = state_dict["model_state_dict"]
             model.load_state_dict(state_dict, strict=False)
