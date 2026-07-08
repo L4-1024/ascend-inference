@@ -29,6 +29,8 @@ from ascend_inference.api import (
     get_config_path,
     list_configs,
     get_required_cards,
+    GlobalConfig,
+    get_global_config,
     # 模型 API
     ModelInfo,
     list_models,
@@ -52,6 +54,8 @@ __all__ = [
     "get_config_path",
     "list_configs",
     "get_required_cards",
+    "GlobalConfig",
+    "get_global_config",
     # 模型 API
     "ModelInfo",
     "list_models",

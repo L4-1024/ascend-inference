@@ -17,6 +17,7 @@ from ascend_inference.core.types import (
     normalize_domain, normalize_engine, normalize_dir_name,
     DIRECTORY_NAME_MAP,
 )
+from ascend_inference.core.paths import GlobalConfig, get_global_config
 
 
 # ── 配置 API ─────────────────────────────────────────────────────────────
@@ -299,6 +300,8 @@ __all__ = [
     "get_config_path",
     "list_configs",
     "get_required_cards",
+    "GlobalConfig",
+    "get_global_config",
     # 模型 API
     "ModelInfo",
     "list_models",

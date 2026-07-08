@@ -1,0 +1,5 @@
+{
+    "models": "/data/models",
+    "outputs": "/data/outputs",
+    "media_eval_models": "/data/models/video-audio-models"
+}
