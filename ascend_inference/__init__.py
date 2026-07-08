@@ -15,7 +15,7 @@
 类型定义:
     - Engine: 推理引擎 (vllm, sglang, torch, onnx)
     - Backend: 推理模式 (server, offline)
-    - Domain: 能力域 (nlp, vision_language, ...)
+    - Domain: 能力域 (llm, vision_language, ...)
 """
 
 __version__ = "0.1.0"
@@ -37,6 +37,10 @@ from ascend_inference.api import (
     get_model_info,
     # 模型元数据 API
     get_model_release_date,
+    get_model_meta_from_config,
+    set_model_meta_in_config,
+    fetch_and_update_model_meta,
+    update_all_model_meta,
     validate_model_exists,
     get_model_url,
 )
@@ -66,6 +70,10 @@ __all__ = [
     "get_model_info",
     # 模型元数据 API
     "get_model_release_date",
+    "get_model_meta_from_config",
+    "set_model_meta_in_config",
+    "fetch_and_update_model_meta",
+    "update_all_model_meta",
     "validate_model_exists",
     "get_model_url",
     # 高级类型

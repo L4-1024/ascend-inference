@@ -14,12 +14,14 @@ from typing import Any
 
 from ascend_inference.core.types import (
     Engine, Backend, Domain,
-    normalize_domain, normalize_engine, normalize_dir_name,
-    DIRECTORY_NAME_MAP,
 )
 from ascend_inference.core.paths import GlobalConfig, get_global_config
 from ascend_inference.core.model_metadata import (
     get_model_release_date,
+    get_model_meta_from_config,
+    set_model_meta_in_config,
+    fetch_and_update_model_meta,
+    update_all_model_meta,
     validate_model_exists,
     get_model_url,
 )
@@ -37,11 +39,11 @@ def get_config_path(config_ref: str) -> str:
     """将配置引用解析为绝对文件路径。
 
     支持以下格式：
-    - 点分路径: "configs.vllm.nlp.qwen3.5-0.8b"
-    - 向后兼容: "configs.vllm.llm.qwen3.5-0.8b" (llm → nlp)
-    - 完整路径: "ascend.configs.vllm.nlp.qwen3.5-0.8b"
-    - 斜杠路径: "configs/vllm/nlp/qwen3.5-0.8b"
-    - 简化路径: "vllm.nlp.qwen3.5-0.8b"
+    - 点分路径: "configs.vllm.llm.qwen3.5-0.8b"
+    - 向后兼容: "configs.vllm.llm.qwen3.5-0.8b" (nlp → llm)
+    - 完整路径: "ascend.configs.vllm.llm.qwen3.5-0.8b"
+    - 斜杠路径: "configs/vllm/llm/qwen3.5-0.8b"
+    - 简化路径: "vllm.llm.qwen3.5-0.8b"
 
     Args:
         config_ref: 配置引用字符串。
@@ -68,9 +70,8 @@ def get_config_path(config_ref: str) -> str:
 
     parts = ref.split(".")
 
-    # 规范化目录名 (llm → nlp, vlm → vision_language)
     if len(parts) >= 2:
-        parts[1] = normalize_dir_name(parts[1])
+        pass  # 目录名已标准化
 
     configs_root = _get_configs_root()
 
@@ -96,7 +97,7 @@ def list_configs(engine: str | None = None, model_type: str | None = None) -> li
 
     Args:
         engine: 引擎名称过滤 (如 'vllm', 'sglang', 'torch')。
-        model_type: 模型类型过滤，支持新旧名称 (如 'nlp' 或 'llm')。
+        model_type: 模型类型过滤，支持新旧名称 (如 'llm' 或 'nlp')。
 
     Returns:
         配置引用列表（使用新目录名）。
@@ -104,9 +105,8 @@ def list_configs(engine: str | None = None, model_type: str | None = None) -> li
     configs_root = _get_configs_root()
     results = []
 
-    # 规范化过滤参数
-    normalized_engine = normalize_engine(engine) if engine else None
-    normalized_type = normalize_dir_name(model_type) if model_type else None
+    normalized_engine = engine
+    normalized_type = model_type
 
     for root, dirs, files in os.walk(configs_root):
         for f in files:
@@ -116,7 +116,7 @@ def list_configs(engine: str | None = None, model_type: str | None = None) -> li
             rel_parts = rel.replace(os.sep, "/").split("/")
 
             # 规范化目录名
-            normalized_parts = [normalize_dir_name(p) for p in rel_parts]
+            normalized_parts = rel_parts
             normalized_parts[-1] = normalized_parts[-1].removesuffix(".json")
             ref = "configs." + ".".join(normalized_parts)
 
@@ -135,6 +135,7 @@ def get_required_cards(config_ref: str) -> int:
     """从配置中推断模型需要的 NPU 卡数。
 
     推断规则：
+    - torch: 直接读取 num_cards 字段
     - vLLM: tensor-parallel-size × data-parallel-size
     - SGLang: tp-size × dp-size
 
@@ -148,19 +149,22 @@ def get_required_cards(config_ref: str) -> int:
     with open(config_path, 'r', encoding='utf-8') as f:
         config = json.load(f)
 
-    server = config.get('server', {})
+    # torch 格式：直接指定 num_cards
+    if "num_cards" in config:
+        return config["num_cards"]
+
+    server = config.get("server", {})
 
     # vLLM 格式
-    tp = server.get('tensor-parallel-size', 1)
-    dp = server.get('data-parallel-size', 1)
+    tp = server.get("tensor-parallel-size", 1)
+    dp = server.get("data-parallel-size", 1)
 
     # SGLang 格式（如果 vLLM 参数不存在）
     if tp == 1 and dp == 1:
-        tp = server.get('tp-size', 1)
-        dp = server.get('dp-size', 1)
+        tp = server.get("tp-size", 1)
+        dp = server.get("dp-size", 1)
 
     return tp * dp
-
 
 # ── 模型 API ─────────────────────────────────────────────────────────────
 
@@ -170,11 +174,11 @@ class ModelInfo:
     name: str
     """模型名称（从配置引用推导）。"""
     config_ref: str
-    """配置引用，如 'configs.vllm.nlp.qwen3.5-0.8b'。"""
+    """配置引用，如 'configs.vllm.llm.qwen3.5-0.8b'。"""
     engine: str
     """引擎名称，如 'vllm', 'sglang', 'torch'。"""
     domain: str
-    """能力域，如 'nlp', 'vision_language', 'omni'。"""
+    """能力域，如 'llm', 'vision_language', 'omni'。"""
     num_cards: int
     """需要的 NPU 卡数。"""
     port: int | None = None
@@ -218,7 +222,7 @@ def list_models(
     Args:
         engine: 引擎名称过滤 (如 'vllm', 'sglang', 'torch')。
         model_type: 模型类型过滤（向后兼容，等同于 domain 参数）。
-        domain: 能力域过滤 (如 'nlp', 'vision_language', 'omni')。
+        domain: 能力域过滤 (如 'llm', 'vision_language', 'omni')。
         min_cards: 最小卡数过滤。
         max_cards: 最大卡数过滤。
 
@@ -260,6 +264,17 @@ def get_model_info(config_ref: str) -> ModelInfo:
     return _parse_model_info(config_ref)
 
 
+def _get_model_id(config: dict) -> str:
+    """从配置中解析 model_id。
+
+    model_id 统一来源于 meta.model_id（modelscope 元数据缓存），不再读取顶层 model_id。
+    """
+    meta = config.get('meta') or {}
+    if isinstance(meta, dict):
+        return meta.get('model_id', '') or ''
+    return ''
+
+
 def _parse_model_info(config_ref: str) -> ModelInfo:
     """从配置引用解析模型信息。"""
     config_path = get_config_path(config_ref)
@@ -267,10 +282,10 @@ def _parse_model_info(config_ref: str) -> ModelInfo:
         config = json.load(f)
 
     # 解析配置引用获取 engine 和 domain
-    # configs.vllm.nlp.xxx -> engine=vllm, domain=nlp
+    # configs.vllm.llm.xxx -> engine=vllm, domain=llm
     parts = config_ref.split(".")
     engine = parts[1] if len(parts) >= 2 else "unknown"
-    domain = normalize_domain(parts[2]) if len(parts) >= 3 else "unknown"
+    domain = parts[2] if len(parts) >= 3 else "unknown"
 
     # 从配置引用提取模型名称
     if len(parts) > 3:
@@ -282,7 +297,7 @@ def _parse_model_info(config_ref: str) -> ModelInfo:
 
     server = config.get('server', {})
     num_cards = get_required_cards(config_ref)
-    model_id = config.get('model_id', '')
+    model_id = _get_model_id(config)
 
     return ModelInfo(
         name=name,
@@ -313,6 +328,10 @@ __all__ = [
     "get_model_info",
     # 模型元数据 API
     "get_model_release_date",
+    "get_model_meta_from_config",
+    "set_model_meta_in_config",
+    "fetch_and_update_model_meta",
+    "update_all_model_meta",
     "validate_model_exists",
     "get_model_url",
 ]
