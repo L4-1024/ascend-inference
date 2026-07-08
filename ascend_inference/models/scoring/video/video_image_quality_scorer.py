@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 from torch.hub import set_dir as set_torch_hub_dir
@@ -34,20 +33,8 @@ LIQE_DIST_LABELS = [
 
 IMAGE_QUALITY_INIT_RESULT = {
     "score_blur_list": [],
-    "score_blur_mean": -1.0,
-    "score_blur_std": -1.0,
-    "score_blur_min": -1.0,
-    "score_blur_max": -1.0,
     "score_dark_list": [],
-    "score_dark_mean": -1.0,
-    "score_dark_std": -1.0,
-    "score_dark_min": -1.0,
-    "score_dark_max": -1.0,
     "score_overexposure_list": [],
-    "score_overexposure_mean": -1.0,
-    "score_overexposure_std": -1.0,
-    "score_overexposure_min": -1.0,
-    "score_overexposure_max": -1.0,
 }
 
 
@@ -183,10 +170,6 @@ class ImageQualityScorer(VideoScorer):
             result.update(
                 {
                     f"score_{final_type}_list": scores,
-                    f"score_{final_type}_mean": float(np.mean(scores)),
-                    f"score_{final_type}_min": float(np.min(scores)),
-                    f"score_{final_type}_max": float(np.max(scores)),
-                    f"score_{final_type}_std": float(np.std(scores)),
                 }
             )
         return result

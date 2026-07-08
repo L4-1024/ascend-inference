@@ -25,10 +25,6 @@ from .video_scorer import VideoScorer
 
 NATURAL_INIT_RESULT = {
     "score_natural_list": [],
-    "score_natural_mean": -1.0,
-    "score_natural_std": -1.0,
-    "score_natural_min": -1.0,
-    "score_natural_max": -1.0,
 }
 
 
@@ -136,8 +132,4 @@ class NaturalScorer(VideoScorer):
 
         return {
             "score_natural_list": scores,
-            "score_natural_mean": float(np.mean(scores)),
-            "score_natural_std": float(np.std(scores)),
-            "score_natural_min": float(np.min(scores)),
-            "score_natural_max": float(np.max(scores)),
         }

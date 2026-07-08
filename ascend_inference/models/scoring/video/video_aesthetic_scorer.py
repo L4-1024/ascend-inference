@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import torch
 
 from aesthetic_predictor_v2_5 import convert_v2_5_from_siglip
@@ -22,10 +21,6 @@ from .video_scorer import VideoScorer
 
 AESTHETIC_INIT_RESULT = {
     "score_aes_list": [],
-    "score_aes_mean": -1.0,
-    "score_aes_std": -1.0,
-    "score_aes_min": -1.0,
-    "score_aes_max": -1.0,
 }
 
 
@@ -120,8 +115,4 @@ class AestheticScorerV25(VideoScorer):
 
         return {
             "score_aes_list": scores,
-            "score_aes_mean": float(np.mean(scores)),
-            "score_aes_std": float(np.std(scores)),
-            "score_aes_min": float(np.min(scores)),
-            "score_aes_max": float(np.max(scores)),
         }

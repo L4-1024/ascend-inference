@@ -32,10 +32,6 @@ RESIZE_SHORT = 480
 
 MOTION_INIT_RESULT = {
     "score_motion_list": [],
-    "score_motion_mean": -1.0,
-    "score_motion_std": -1.0,
-    "score_motion_min": -1.0,
-    "score_motion_max": -1.0,
 }
 
 
@@ -150,16 +146,12 @@ def _decode_video_for_motion(video_path: str) -> list[np.ndarray]:
     return frames
 
 
-def _stats_result(scores: list[float]) -> dict[str, Any]:
+def _scores_result(scores: list[float]) -> dict[str, Any]:
     rounded_scores = [round(score, 4) for score in scores]
     if not rounded_scores:
         return dict(MOTION_INIT_RESULT)
     return {
         "score_motion_list": [float(score) for score in rounded_scores],
-        "score_motion_mean": float(np.mean(rounded_scores)),
-        "score_motion_std": float(np.std(rounded_scores)),
-        "score_motion_min": float(np.min(rounded_scores)),
-        "score_motion_max": float(np.max(rounded_scores)),
     }
 
 
@@ -213,7 +205,7 @@ class MotionScorer(VideoScorer):
         frames_tensor = _bgr_list_to_tensor(frames_bgr)
         frames_tensor = _frames_to_device(frames_tensor, self._device, self._use_fp16)
         scores = _score_motion_pairs(self._model, frames_tensor, self._batch_size)
-        return _stats_result(scores)
+        return _scores_result(scores)
 
     def score_frames(self, loaded_frames: LoadedFrames) -> dict[str, Any]:
         return self.score_video(loaded_frames.video_path)
