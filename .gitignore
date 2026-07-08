@@ -118,3 +118,5 @@ test/__pycache__/
 test/*.pyc
 test/*.pyo
 test/*.log
+# 嵌套的第三方仓库（IQA-PyTorch / pyiqa），应通过 pip install pyiqa 安装，不纳入本仓库
+pip package/

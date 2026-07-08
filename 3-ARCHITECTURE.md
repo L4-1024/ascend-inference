@@ -91,7 +91,7 @@ ascend run -e vllm qwen3.5-27b --server
 | 模式            | 特征                   | 典型场景              |
 | ------------- | -------------------- | ----------------- |
 | **Server 模式** | 启动 HTTP 服务，通过 API 调用 | vLLM/SGLang 推理引擎  |
-| **Native 模式** | 一次性 Python 执行，直接产出文件 | 图像/视频生成、评测打分、语音处理 |
+| **Offline 模式** | 一次性 Python 执行，直接产出文件 | 图像/视频生成、评测打分、语音处理 |
 
 ### 2. 声明式模型规格
 
@@ -164,7 +164,7 @@ ascend-inference/
 │   ├── backends/                  # 执行后端
 │   │   ├── base.py               # Backend ABC: execute()
 │   │   ├── server_backend.py     # HTTP 服务生命周期 (vLLM + SGLang)
-│   │   └── native_backend.py     # 一次性 Python 执行
+│   │   └── offline_backend.py     # 一次性 Python 执行
 │   │
 │   ├── models/                    # 模型推理实现
 │   │   ├── image_generation/     # 图像生成 (GLM-Image, Qwen-Image)
@@ -206,7 +206,7 @@ class ModelSpec:
     name: str                                    # 唯一标识: "glm-image-t2i"
     model_id: str                                # ModelScope ID: "ZhipuAI/GLM-Image"
     domain: str                                  # 能力域: "image_generation"
-    backend: Literal["server", "native"]         # 执行模式
+    backend: Literal["server", "offline"]         # 执行模式
     entry: str                                   # 推理入口: "ascend.models.image_generation.glm_image"
     
     input_schema: InputSchema                    # 输入契约
@@ -219,7 +219,7 @@ class ModelSpec:
 
 ### 推理函数签名
 
-所有 Native 模式模型必须实现统一的 `infer()` 函数：
+所有 Offline 模式模型必须实现统一的 `infer()` 函数：
 
 ```python
 def infer(
@@ -243,7 +243,7 @@ def infer(
 ### CLI 入口
 
 ```bash
-# Native 模式
+# Offline 模式
 python -m ascend --module image_generation.glm_image \
   --model_path /data/models/ZhipuAI/GLM-Image \
   --output /tmp/output.jpg \
@@ -277,7 +277,7 @@ python -m ascend --backend server --engine vllm \
 
 ascend-test 通过以下方式调用 ascend-inference：
 
-1. **Native 模式**：`subprocess` 调用 `python -m ascend --module ...`
+1. **Offline 模式**：`subprocess` 调用 `python -m ascend --module ...`
 2. **Server 模式**：读取 `configs.*` 中的 JSON 配置，启动服务
 
 ### 依赖声明
@@ -290,6 +290,18 @@ dependencies = [
     # ... 其他依赖
 ]
 ```
+
+### 配置归属
+
+`ascend-inference` 统一管理以下模型强相关配置，并通过公共 API 暴露给 `ascend-test` 等消费方：
+
+| 配置 | 文件 | API |
+| --- | --- | --- |
+| 全局路径 (models / outputs / media_eval_models) | `configs/global.json` | `get_global_config() -> GlobalConfig`（env 优先级 `GLOBAL_MODELS > MODEL_DIR`，`media_eval_models` 兜底 `<models>/video-audio-models`） |
+| 模型元数据缓存 (发布日期 / 下载量) | `configs/model_meta.json` | `get_model_release_date()` / `validate_model_exists()` / `get_model_url()`（`core/model_metadata.py`，ModelScope 抓取 + 本地缓存） |
+| 快速验证覆盖 | 各引擎配置 `configs/{vllm,sglang,torch}/.../*.json` 的 `fast_validation` 顶层字段 | 消费方读取 `model_config["fast_validation"]` 合并进请求 `body`；未配置时由消费方回退默认（如 `max_tokens=min(.,32)`） |
+
+`__main__.py` 的 `get_model_dir()` 已改走 `get_global_config().models`，统一模型目录来源。
 
 ***
 
@@ -332,7 +344,7 @@ dependencies = [
 
 **决策**：全部转为 Python 模块，通过 ModelSpec 声明环境变量和参数。
 
-### 为什么统一 Server 和 Native 后端？
+### 为什么统一 Server 和 Offline 后端？
 
 VllmRunner 和 SGLangRunner 90% 代码重复：启动服务 → 等待就绪 → 调用 API → 验证响应 → 停止服务。逻辑完全一致，仅启动命令和配置格式不同。
 
@@ -352,12 +364,12 @@ VllmRunner 和 SGLangRunner 90% 代码重复：启动服务 → 等待就绪 →
 
 1. 在 `ascend/models/image_generation/` 创建 `new_model.py`
 2. 实现 `infer()` 函数
-3. 在 `ascend-test/cases/native.json` 添加声明：
+3. 在 `ascend-test/cases/torch/<domain>.json` 添加声明：
    ```json
    {
      "case": "new-model-t2i",
      "model_id": "Org/New-Model",
-     "backend": "native",
+     "backend": "offline",
      "entry": "ascend.models.image_generation.new_model",
      "domain": "image_generation",
      "inputs": { "prompt": "test", "height": 1024, "width": 1024 },
@@ -369,7 +381,7 @@ VllmRunner 和 SGLangRunner 90% 代码重复：启动服务 → 等待就绪 →
 
 1. 在 `ascend/models/scoring/video/` 创建 `new_scorer.py`
 2. 继承 `ScorerBase`，实现 `score()` 方法
-3. 在 `ascend-test/cases/native.json` 添加声明
+3. 在 `ascend-test/cases/torch/<domain>.json` 添加声明
 
 ### 新增 vLLM 模型
 
@@ -392,7 +404,7 @@ VllmRunner 和 SGLangRunner 90% 代码重复：启动服务 → 等待就绪 →
 
 ascend-inference 通过以下设计实现高内聚、低耦合：
 
-1. **执行模式抽象**：Server/Native 两种后端覆盖所有场景
+1. **执行模式抽象**：Server/Offline 两种后端覆盖所有场景
 2. **声明式模型规格**：新增模型只需实现推理函数 + 添加声明
 3. **标准化 I/O 契约**：验证策略自动适配，无需硬编码
 4. **推理与测试解耦**：ascend-inference 不感知测试框架

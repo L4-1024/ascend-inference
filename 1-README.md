@@ -88,9 +88,7 @@ print(f"需要 {info.num_cards} 张 NPU 卡")
 | Kimi-K2.6 | `configs.vllm.nlp.kimi-k2.6` | 32 |
 | MiniMax-M2.7-W8A8 | `configs.vllm.nlp.minimax-m2.7-w8a8` | 16 |
 | Qwen3.6-27B | `configs.vllm.nlp.qwen3.6-27b` | 16 |
-| Qwen3.6-27B-W8A8 | `configs.vllm.nlp.qwen3.6-27b-w8a8` | 16 |
 | Qwen3.6-35B-A3B-W8A8 | `configs.vllm.nlp.qwen3.6-35b-a3b-w8a8` | 1 |
-| GPT-OSS-120B | `configs.vllm.nlp.gpt-oss-120b` | 8 |
 | Qwen3.5-397B-A17B-W4A8-MTP | `configs.vllm.nlp.qwen3.5-397b-a17b-w4a8-mtp` | 16 |
 | Qwen3-235B-A22B-W8A8 | `configs.vllm.nlp.qwen3-235b-a22b-w8a8` | 16 |
 | Qwen3-235B-A22B-Instruct-2507-W8A8-QuaRot | `configs.vllm.nlp.qwen3-235b-a22b-instruct-2507-w8a8-quotat` | 16 |
@@ -128,7 +126,7 @@ print(f"需要 {info.num_cards} 张 NPU 卡")
 | Qwen3-Omni-30B-A3B-Instruct | `configs.vllm.omni.qwen3-omni-30b-a3b-instruct` |
 | Qwen2.5-Omni-7B | `configs.vllm.omni.qwen2.5-omni-7b` |
 
-### Native 模式模型
+### Offline 模式模型
 
 | 领域 | 模型 | 入口模块 |
 |------|------|----------|
@@ -165,7 +163,7 @@ ascend-inference/
 │   ├── backends/                  # 执行后端
 │   │   ├── base.py               # Backend ABC + InferenceResult
 │   │   ├── server_backend.py     # HTTP 服务生命周期 (vLLM + SGLang)
-│   │   └── native_backend.py     # 一次性 Python 执行
+│   │   └── offline_backend.py     # 一次性 Python 执行
 │   │
 │   ├── models/                    # 模型推理实现
 │   │   ├── image_generation/     # 图像生成 (GLM-Image, Qwen-Image)
@@ -202,7 +200,7 @@ pip install -e .
 ### CLI 使用
 
 ```bash
-# Native 模式 — 图像生成
+# Offline 模式 — 图像生成
 python -m ascend --module image_generation.glm_image \
   --model_path /data/models/ZhipuAI/GLM-Image \
   --output /tmp/output.jpg \
@@ -229,7 +227,7 @@ ascend 提供三类公共 API：
 
 核心设计原则：
 
-1. **执行模式抽象**：Server/Native 两种后端覆盖所有场景
+1. **执行模式抽象**：Server/Offline 两种后端覆盖所有场景
 2. **声明式模型规格**：新增模型只需实现推理函数 + 添加声明
 3. **标准化 I/O 契约**：验证策略自动适配，无需硬编码
 4. **推理与测试解耦**：ascend-inference 不感知测试框架
@@ -243,7 +241,7 @@ ascend-test (验证框架)
   ├── 报告: Markdown / JSON
   └── 调用 → ascend-inference (推理能力层)
                ├── Server 模式: 读取 configs/*.json → 启动 vLLM/SGLang 服务
-               └── Native 模式: import 推理模块 → 调用 infer()
+               └── Offline 模式: import 推理模块 → 调用 infer()
 ```
 
 ### 与 Ascend-Params-Skill 的关系
@@ -263,15 +261,15 @@ ascend-inference 的 `configs/` 目录中的 JSON 配置可直接配合 Ascend-P
 1. 在 `configs/vllm/llm/` 创建 `new-model.json`
 2. 在 ascend-test 的 `cases/vllm.json` 添加 case 声明
 
-### 新增 Native 推理模型
+### 新增 Offline 推理模型
 
 1. 在 `ascend/models/<domain>/` 创建推理模块，实现 `infer()` 函数
-2. 在 ascend-test 的 `cases/native.json` 添加 case 声明
+2. 在 ascend-test 的 `cases/torch/<domain>.json` 添加 case 声明
 
 ### 新增评测 Scorer
 
 1. 在 `ascend/models/scoring/<type>/` 创建 scorer，继承 `ScorerBase`
-2. 在 ascend-test 的 `cases/native.json` 添加 case 声明
+2. 在 ascend-test 的 `cases/torch/<domain>.json` 添加 case 声明
 
 ## 许可证
 
