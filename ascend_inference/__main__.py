@@ -31,8 +31,9 @@ logger = logging.getLogger("ascend.run")
 # ── run 命令实现 ─────────────────────────────────────────────────────
 
 def get_model_dir() -> str:
-    """获取模型权重根目录。"""
-    return os.environ.get("ASCEND_MODEL_DIR", "/data/models")
+    """获取模型权重根目录（统一走 GlobalConfig，兼容 GLOBAL_MODELS/MODEL_DIR/ASCEND_MODEL_DIR env）。"""
+    from ascend_inference.core.paths import get_global_config
+    return get_global_config().models
 
 
 def resolve_model_path(model_id: str) -> str:
