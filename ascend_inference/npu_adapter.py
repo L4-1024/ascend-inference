@@ -1,13 +1,14 @@
 """Unified NPU adapter for CUDA→NPU transparent redirection.
 
-When MACHINE_TYPE=npu, this module monkey-patches torch so that
-code calling .cuda(), .to("cuda"), or torch.device("cuda") transparently
-uses NPU. This avoids per-model NPU adaptation for third-party code.
+On 昇腾 NPU machines (detected via hardware, see core.env.is_npu_machine),
+this module monkey-patches torch so that code calling .cuda(), .to("cuda"),
+or torch.device("cuda") transparently uses NPU. This avoids per-model NPU
+adaptation for third-party code.
 """
-import os
 import torch
 
-_MACHINE_TYPE = os.environ.get("MACHINE_TYPE", "")
+from ascend_inference.core.env import is_npu_machine
+
 _patched = False
 
 
@@ -112,7 +113,7 @@ def adapt_to_accelerator_device():
     global _patched
     if _patched:
         return
-    if _MACHINE_TYPE != "npu":
+    if not is_npu_machine():
         return
     if not hasattr(torch, 'npu') or not torch.npu.is_available():
         return
@@ -132,7 +133,7 @@ def resolve_device(fallback: str = "cpu") -> torch.device:
     On CUDA machines returns torch.device('cuda').
     Otherwise returns the fallback device.
     """
-    if _MACHINE_TYPE == "npu" and hasattr(torch, 'npu') and torch.npu.is_available():
+    if is_npu_machine() and hasattr(torch, 'npu') and torch.npu.is_available():
         return torch.device("npu")
     if torch.cuda.is_available():
         return torch.device("cuda")

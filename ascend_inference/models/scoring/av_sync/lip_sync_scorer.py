@@ -91,7 +91,6 @@ class LipSyncScorer:
 
         ]
         sub_env = os.environ.copy()
-        sub_env["MACHINE_TYPE"] = os.environ.get("MACHINE_TYPE", "")
         try:
             result = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=300,
                                     cwd=_SYNCNET_PYTHON_DIR, env=sub_env)

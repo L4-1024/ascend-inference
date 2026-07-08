@@ -23,6 +23,7 @@ import librosa
 import numpy as np
 import torch
 
+from ascend_inference.core.env import is_npu_machine
 from ascend_inference.logging import global_logger, setup_global_logger
 
 if global_logger is None:
@@ -32,8 +33,8 @@ else:
     logger = global_logger
 
 # Apply NPU adaptation
-_MACHINE_TYPE = os.environ.get("MACHINE_TYPE", "")
-if _MACHINE_TYPE == "npu":
+_IS_NPU_MACHINE = is_npu_machine()
+if _IS_NPU_MACHINE:
     try:
         import torch_npu  # noqa: F401
     except ImportError:
@@ -53,7 +54,7 @@ AVSYNC_INIT_RESULT = {
 
 def _resolve_device() -> torch.device:
     """Resolve device using unified runtime logic."""
-    if _MACHINE_TYPE == "npu" and hasattr(torch, 'npu') and torch.npu.is_available():
+    if _IS_NPU_MACHINE and hasattr(torch, 'npu') and torch.npu.is_available():
         return torch.device("npu")
     if torch.cuda.is_available():
         return torch.device("cuda")

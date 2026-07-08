@@ -15,15 +15,40 @@ from scipy.interpolate import interp1d
 from scipy.io import wavfile
 from scipy import signal
 
-# NPU adapter: redirect CUDA calls to NPU when MACHINE_TYPE=npu
-if os.environ.get("MACHINE_TYPE") == "npu":
+# 定位 ascend-inference 包，用于加载 NPU 适配
+_syncnet_dir = os.path.dirname(os.path.abspath(__file__))
+_ascend_test_root = os.environ.get(
+    "ASCEND_TEST_ROOT",
+    os.path.abspath(os.path.join(_syncnet_dir, "..", "..", "..")),
+)
+if _ascend_test_root not in sys.path:
+    sys.path.insert(0, _ascend_test_root)
+
+
+def _detect_npu_hardware():
+    """检测当前机器是否配备昇腾 NPU 硬件（不依赖环境变量）。
+
+    与 ascend_inference.core.env.is_npu_machine 等价的本地实现，
+    此处内联以避免在检测阶段触发 ascend_inference 包的完整加载。
+    """
+    import shutil
+    npu_smi = shutil.which("npu-smi")
+    if npu_smi:
+        try:
+            ret = subprocess.run([npu_smi, "info"], capture_output=True, timeout=10)
+            if ret.returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return bool(glob.glob("/dev/davinci[0-9]*"))
+
+
+# NPU adapter: 在昇腾 NPU 硬件上将 CUDA 调用重定向到 NPU
+if _detect_npu_hardware():
     try:
         import torch_npu  # noqa: F401
     except ImportError:
         pass
-    _syncnet_dir = os.path.dirname(os.path.abspath(__file__))
-    _ascend_test_root = os.environ.get("ASCEND_TEST_ROOT", os.path.abspath(os.path.join(_syncnet_dir, "..", "..", ".."))  )
-    sys.path.insert(0, _ascend_test_root)
     try:
         from ascend_inference.npu_adapter import adapt_to_accelerator_device
         adapt_to_accelerator_device()

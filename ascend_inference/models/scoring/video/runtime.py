@@ -1,6 +1,6 @@
-import os
 import torch
 
+from ascend_inference.core.env import is_npu_machine
 from ascend_inference.logging import global_logger, setup_global_logger
 
 if global_logger is None:
@@ -9,10 +9,11 @@ if global_logger is None:
 else:
     logger = global_logger
 
-MACHINE_TYPE = os.environ.get("MACHINE_TYPE", "")
+# 通过硬件检测判定是否为昇腾 NPU 环境（不再依赖 MACHINE_TYPE 环境变量）
+_IS_NPU_MACHINE = is_npu_machine()
 
 # Apply unified NPU adaptation before any device resolution
-if MACHINE_TYPE == "npu":
+if _IS_NPU_MACHINE:
     try:
         import torch_npu  # noqa: F401
     except ImportError:
@@ -26,25 +27,24 @@ if MACHINE_TYPE == "npu":
 
 # Resolve DEVICE: prefer npu > cuda > cpu
 DEVICE = torch.device("cpu")
-if MACHINE_TYPE != "cpu":
-    try:
-        if hasattr(torch, 'npu') and torch.npu.is_available():
-            DEVICE = torch.device("npu")
-        elif torch.cuda.is_available():
-            DEVICE = torch.device("cuda")
-    except Exception:
-        logger.warning(
-            "[Runtime] Failed to initialize accelerator device, fallback to cpu",
-            exc_info=True,
-        )
+try:
+    if hasattr(torch, 'npu') and torch.npu.is_available():
+        DEVICE = torch.device("npu")
+    elif torch.cuda.is_available():
+        DEVICE = torch.device("cuda")
+except Exception:
+    logger.warning(
+        "[Runtime] Failed to initialize accelerator device, fallback to cpu",
+        exc_info=True,
+    )
 
-logger.info("[Runtime] MACHINE_TYPE: %s", MACHINE_TYPE)
+logger.info("[Runtime] NPU machine detected: %s", _IS_NPU_MACHINE)
 logger.info("[Runtime] Using device: %s", DEVICE)
 
 
 def ensure_torchvision_npu_loaded():
     """按需加载 torchvision_npu，用于需要 NPU 加速的视频处理操作"""
-    if MACHINE_TYPE != "npu":
+    if not _IS_NPU_MACHINE:
         return
     
     try:
