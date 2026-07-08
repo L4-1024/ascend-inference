@@ -35,6 +35,10 @@ from ascend_inference.api import (
     ModelInfo,
     list_models,
     get_model_info,
+    # 模型元数据 API
+    get_model_release_date,
+    validate_model_exists,
+    get_model_url,
 )
 
 # ── 类型导出（供高级用户） ───────────────────────────────────────────────
@@ -60,6 +64,10 @@ __all__ = [
     "ModelInfo",
     "list_models",
     "get_model_info",
+    # 模型元数据 API
+    "get_model_release_date",
+    "validate_model_exists",
+    "get_model_url",
     # 高级类型
     "ModelSpec",
     "InputSchema",

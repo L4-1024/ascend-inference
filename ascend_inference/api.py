@@ -18,6 +18,11 @@ from ascend_inference.core.types import (
     DIRECTORY_NAME_MAP,
 )
 from ascend_inference.core.paths import GlobalConfig, get_global_config
+from ascend_inference.core.model_metadata import (
+    get_model_release_date,
+    validate_model_exists,
+    get_model_url,
+)
 
 
 # ── 配置 API ─────────────────────────────────────────────────────────────
@@ -306,4 +311,8 @@ __all__ = [
     "ModelInfo",
     "list_models",
     "get_model_info",
+    # 模型元数据 API
+    "get_model_release_date",
+    "validate_model_exists",
+    "get_model_url",
 ]
