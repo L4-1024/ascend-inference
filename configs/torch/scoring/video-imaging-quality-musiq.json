@@ -33,8 +33,8 @@
   "thirdparty_dependencies": [
     {
       "name": "pyiqa",
-      "path": "pip package",
-      "description": "PyTorch Image Quality Assessment (installed via pip)",
+      "path": "ascend_inference/thirdparty/IQA-PyTorch",
+      "description": "PyTorch Image Quality Assessment (vendored under thirdparty)",
       "url": "https://github.com/chaofengc/IQA-PyTorch"
     }
   ]

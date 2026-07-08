@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +10,11 @@ import torch.nn.functional as F
 from torch.hub import set_dir as set_torch_hub_dir
 
 from ascend_inference.logging import global_logger, setup_global_logger
+
+# 添加 thirdparty/IQA-PyTorch 到 sys.path，优先使用 vendored pyiqa
+_pyiqa_dir = Path(__file__).parent.parent.parent.parent / "thirdparty" / "IQA-PyTorch"
+if _pyiqa_dir.exists() and str(_pyiqa_dir) not in sys.path:
+    sys.path.insert(0, str(_pyiqa_dir))
 
 if global_logger is None:
     setup_global_logger()
