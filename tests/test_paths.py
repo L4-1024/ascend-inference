@@ -56,3 +56,35 @@ def test_media_eval_fallback_when_missing(monkeypatch, tmp_path):
     monkeypatch.setenv("GLOBAL_MEDIA_EVAL_MODELS", str(tmp_path / "no-such"))
     cfg = get_global_config()
     assert cfg.media_eval_models == str(models_dir / "video-audio-models")
+
+
+def test_priority_global_models_beats_model_dir(monkeypatch):
+    monkeypatch.delenv("ASCEND_MODEL_DIR", raising=False)
+    monkeypatch.setenv("GLOBAL_MODELS", "/from/global")
+    monkeypatch.setenv("MODEL_DIR", "/from/model_dir")
+    cfg = get_global_config()
+    assert cfg.models == "/from/global"
+
+
+def test_priority_model_dir_beats_ascend_model_dir(monkeypatch):
+    monkeypatch.delenv("GLOBAL_MODELS", raising=False)
+    monkeypatch.setenv("MODEL_DIR", "/from/model_dir")
+    monkeypatch.setenv("ASCEND_MODEL_DIR", "/from/ascend")
+    cfg = get_global_config()
+    assert cfg.models == "/from/model_dir"
+
+
+def test_priority_global_models_beats_ascend_model_dir(monkeypatch):
+    monkeypatch.setenv("GLOBAL_MODELS", "/from/global")
+    monkeypatch.delenv("MODEL_DIR", raising=False)
+    monkeypatch.setenv("ASCEND_MODEL_DIR", "/from/ascend")
+    cfg = get_global_config()
+    assert cfg.models == "/from/global"
+
+
+def test_priority_all_three_global_wins(monkeypatch):
+    monkeypatch.setenv("GLOBAL_MODELS", "/from/global")
+    monkeypatch.setenv("MODEL_DIR", "/from/model_dir")
+    monkeypatch.setenv("ASCEND_MODEL_DIR", "/from/ascend")
+    cfg = get_global_config()
+    assert cfg.models == "/from/global"

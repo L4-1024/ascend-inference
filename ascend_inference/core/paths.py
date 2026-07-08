@@ -44,12 +44,12 @@ def get_global_config() -> GlobalConfig:
         if os.environ.get(env_key):
             data[key] = os.environ[env_key]
 
-    # ascend-inference 约定：MODEL_DIR 作用于 models（向后兼容）
-    if os.environ.get("MODEL_DIR"):
+    # ascend-inference 约定：MODEL_DIR 作用于 models（仅当 GLOBAL_MODELS 未设置时）
+    if os.environ.get("MODEL_DIR") and not os.environ.get("GLOBAL_MODELS"):
         data["models"] = os.environ["MODEL_DIR"]
 
-    # 历史遗留：ASCEND_MODEL_DIR 作用于 models（最低优先级，仅当上面都未设置时）
-    if os.environ.get("ASCEND_MODEL_DIR"):
+    # 历史遗留：ASCEND_MODEL_DIR 作用于 models（最低优先级，仅当 GLOBAL_MODELS 与 MODEL_DIR 均未设置时）
+    if os.environ.get("ASCEND_MODEL_DIR") and not os.environ.get("GLOBAL_MODELS") and not os.environ.get("MODEL_DIR"):
         data["models"] = os.environ["ASCEND_MODEL_DIR"]
 
     # media_eval_models 兜底
