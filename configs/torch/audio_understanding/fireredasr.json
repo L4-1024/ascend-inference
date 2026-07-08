@@ -1,0 +1,20 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_understanding.asr.runner",
+  "default_args": {
+    "backend": "fireredasr",
+    "input_file": "assets/audio/zh.mp3"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": null,
+    "model_id": "FireRedTeam/FireRedASR",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/FireRedTeam/FireRedASR"
+  }
+}

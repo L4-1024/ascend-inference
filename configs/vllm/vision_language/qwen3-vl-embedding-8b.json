@@ -1,24 +1,36 @@
 {
-    "env": {
-        "ASCEND_RT_VLLM_ENABLE_NATIVE_OP": "1"
-    },
-    "server": {
-        "port": 9014,
-        "runner": "pooling",
-        "tensor-parallel-size": 1,
-        "max-model-len": 128000,
-        "max-num-seqs": 256,
-        "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
-    },
-    "client": {
-        "server-timeout": 180
-    },
-    "body": {
-        "input": [
-            "你好，你是谁？",
-            "这是一张测试图片",
-            "https://example.com/test-image.jpg"
-        ]
-    },
-    "model_id": "Qwen/Qwen3-VL-Embedding-8B"
+  "env": {
+    "ASCEND_RT_VLLM_ENABLE_NATIVE_OP": "1"
+  },
+  "server": {
+    "runner": "pooling",
+    "tensor-parallel-size": 1,
+    "max-model-len": 128000,
+    "max-num-seqs": 256,
+    "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
+  },
+  "client": {
+    "server-timeout": 180
+  },
+  "body": {
+    "input": [
+      "你好，你是谁？",
+      "这是一张测试图片",
+      "https://example.com/test-image.jpg"
+    ]
+  },
+  "meta": {
+    "created_at": "2026-01-06",
+    "model_id": "Qwen/Qwen3-VL-Embedding-8B",
+    "download_count": 680144,
+    "like_count": 62,
+    "tags": [
+      "transformers",
+      "multimodal embedding",
+      "qwen",
+      "embedding"
+    ],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Qwen/Qwen3-VL-Embedding-8B"
+  }
 }

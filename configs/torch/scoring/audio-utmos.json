@@ -1,0 +1,37 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "utmos",
+    "input_file": "assets/audio/zh.mp3",
+    "weights": {
+      "utmos_model_dir": {
+        "path": "audio-evaluation/utmosv2",
+        "url": "https://huggingface.co/sarulab-speech/UTMOSv2",
+        "origin": "huggingface",
+        "version": "v2",
+        "description": "UTMOSv2 5-fold ensemble models for speech MOS prediction (3.9GB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2025-10-13",
+    "model_id": "sarulab-speech/UTMOSv2",
+    "download_count": 108,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/sarulab-speech/UTMOSv2"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "umt",
+      "path": "ascend_inference/thirdparty/umt",
+      "description": "UMT universal multimodal transformer for audio",
+      "url": "https://github.com/daa2333/UMT"
+    }
+  ]
+}

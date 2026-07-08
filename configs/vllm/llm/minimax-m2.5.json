@@ -1,0 +1,50 @@
+{
+  "env": {
+    "VLLM_ASCEND_ENABLE_FLASHCOMM1": "1"
+  },
+  "server": {
+    "tensor-parallel-size": 16,
+    "dtype": "bfloat16",
+    "trust-remote-code": true,
+    "enable-expert-parallel": true,
+    "max-num-seqs": 32,
+    "max-num-batched-tokens": 32768,
+    "compilation-config": "{\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}",
+    "enable-auto-tool-choice": true,
+    "tool-call-parser": "minimax_m2",
+    "reasoning-parser": "minimax_m2_append_think"
+  },
+  "client": {
+    "server-timeout": 2400
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Tell me about artificial intelligence."
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_tokens": 128,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2026-02-13",
+    "model_id": "MiniMax/MiniMax-M2.5",
+    "download_count": 352740,
+    "like_count": 219,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/MiniMax/MiniMax-M2.5"
+  }
+}

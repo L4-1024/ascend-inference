@@ -1,0 +1,44 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "human_action",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "umt_model": {
+        "path": "video-evaluation/umt/l16_ptk710_ftk710_ftk400_f16_res224.pth",
+        "url": "https://huggingface.co/OpenGVLab/VBench_Used_Models/resolve/main/l16_ptk710_ftk710_ftk400_f16_res224.pth",
+        "alternative_urls": [
+          "https://hf-mirror.com/OpenGVLab/VBench_Used_Models/resolve/main/l16_ptk710_ftk710_ftk400_f16_res224.pth"
+        ],
+        "origin": "huggingface",
+        "version": "ViT-L/16 K400",
+        "description": "UMT ViT-L/16 Kinetics-400 finetuned (scorer 按 K400 标签加载; ~1.1GB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2023-01-01",
+    "model_id": "UMT/UMT-ViT-L",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "action-recognition",
+      "video-understanding",
+      "multimodal"
+    ],
+    "origin": "huggingface",
+    "url": "https://huggingface.co/UMT/UMT-ViT-L"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "umt",
+      "path": "ascend_inference/thirdparty/umt",
+      "description": "Universal Multimodal Transformer for action recognition",
+      "url": "https://github.com/daa2333/UMT"
+    }
+  ]
+}

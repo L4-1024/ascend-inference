@@ -1,0 +1,40 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "subject_consistency",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "dino_model": {
+        "path": "video-evaluation/dino/dino_vitb16_pretrain.pth",
+        "url": "https://dl.fbaipublicfiles.com/dino/dino_vitb16_pretrain/dino_vitb16_pretrain.pth",
+        "alternative_urls": [
+          "https://huggingface.co/facebook/dino-vitb16/resolve/main/pytorch_model.bin",
+          "https://hf-mirror.com/facebook/dino-vitb16/resolve/main/pytorch_model.bin",
+          "https://modelscope.cn/models/facebook/dino-vitb16/resolve/master/pytorch_model.bin"
+        ],
+        "origin": "facebook",
+        "version": "ViT-B/16",
+        "description": "DINO ViT-B/16 self-supervised model weights (346MB). Loaded locally without torch hub.",
+        "download_notes": "If primary URL fails (403 Forbidden), try alternative URLs or download manually from Hugging Face"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2021-01-01",
+    "model_id": "facebookresearch/dino",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "self-supervised",
+      "video-quality",
+      "feature-extraction"
+    ],
+    "origin": "github",
+    "url": "https://github.com/facebookresearch/dino"
+  },
+  "thirdparty_dependencies": []
+}

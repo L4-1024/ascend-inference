@@ -1,0 +1,41 @@
+{
+  "env": {},
+  "server": {
+    "tensor-parallel-size": 16,
+    "dtype": "bfloat16",
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\"}"
+  },
+  "client": {
+    "server-timeout": 2400
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Analyze this audio, image, and video together."
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_tokens": 128,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2025-04-28",
+    "model_id": "Qwen/Qwen3-235B-A22B",
+    "download_count": 889997,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Qwen/Qwen3-235B-A22B"
+  }
+}

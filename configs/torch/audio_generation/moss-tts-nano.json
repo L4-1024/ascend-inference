@@ -1,0 +1,23 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_generation.tts.runner",
+  "default_args": {
+    "backend": "moss_tts",
+    "text": "你好，欢迎使用昇腾推理引擎。",
+    "language": "Chinese"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2026-04-12",
+    "model_id": "openmoss/MOSS-TTS-Nano",
+    "download_count": 2559,
+    "like_count": 25,
+    "tags": [
+      "text-to-speech"
+    ],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/openmoss/MOSS-TTS-Nano"
+  }
+}

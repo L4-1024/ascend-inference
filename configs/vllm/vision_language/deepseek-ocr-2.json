@@ -1,45 +1,57 @@
 {
-    "env": {},
-    "server": {
-        "port": 9001,
-        "tensor-parallel-size": 1,
-        "dtype": "bfloat16",
-        "max-model-len": 8192,
-        "gpu-memory-utilization": 0.92,
-        "max-num-seqs": 128,
-        "trust-remote-code": true,
-        "no-enable-prefix-caching": true,
-        "enforce-eager": false,
-        "kv-cache-dtype": "auto",
-        "enable-chunked-prefill": true,
-        "allowed-local-media-path": "/workspace/ascend-sact/ascend-test/examples/_samples",
-        "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}",
-        "additional-config": "{\"ascend_compilation_config\": {\"fuse_qknorm_rope\": false}}"
-    },
-    "client": {
-        "server-timeout": 180
-    },
-    "body": {
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": "<image>\nFree OCR. "
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": "file:///workspace/ascend-sact/ascend-test/examples/_samples/single_person.jpg"
-                        }
-                    }
-                ]
+  "env": {},
+  "server": {
+    "tensor-parallel-size": 1,
+    "dtype": "bfloat16",
+    "max-model-len": 8192,
+    "gpu-memory-utilization": 0.92,
+    "max-num-seqs": 128,
+    "trust-remote-code": true,
+    "no-enable-prefix-caching": true,
+    "enforce-eager": false,
+    "kv-cache-dtype": "auto",
+    "enable-chunked-prefill": true,
+    "allowed-local-media-path": "/workspace/ascend-sact/ascend-test/examples/_samples",
+    "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}",
+    "additional-config": "{\"ascend_compilation_config\": {\"fuse_qknorm_rope\": false}}"
+  },
+  "client": {
+    "server-timeout": 180
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "<image>\nFree OCR. "
+          },
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "file:///workspace/ascend-sact/ascend-inference/assets/single_person.jpg"
             }
-        ],
-        "temperature": 0.7,
-        "max_tokens": 1024,
-        "stream": false
-    },
-    "model_id": "deepseek-ai/DeepSeek-OCR-2"
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "max_tokens": 1024,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2026-01-27",
+    "model_id": "deepseek-ai/DeepSeek-OCR-2",
+    "download_count": 172161,
+    "like_count": 82,
+    "tags": [
+      "deepseek",
+      "vision-language",
+      "ocr",
+      "custom_code"
+    ],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/deepseek-ai/DeepSeek-OCR-2"
+  }
 }

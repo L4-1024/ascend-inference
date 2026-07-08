@@ -1,0 +1,60 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "audio_quality",
+    "input_file": "assets/audio/zh.mp3",
+    "weights": {
+      "clap": {
+        "path": "audio-evaluation/clap/630k-audioset-fusion-best.pt",
+        "url": "https://huggingface.co/lAInn/630k-audioset-fusion-best/resolve/main/630k-audioset-fusion-best.pt",
+        "origin": "huggingface",
+        "version": "630k-audioset-fusion",
+        "description": "LAION CLAP model trained on AudioSet (1.8GB)"
+      },
+      "roberta": {
+        "path": "audio-evaluation/roberta-base",
+        "url": "https://huggingface.co/roberta-base",
+        "origin": "huggingface",
+        "version": "base",
+        "description": "Facebook RoBERTa-base language model (2.7GB)"
+      },
+      "panns": {
+        "path": "audio-evaluation/panns/Cnn14_mAP=0.431.pth",
+        "url": "https://zenodo.org/record/3987831/files/Cnn14_mAP%3D0.431.pth",
+        "origin": "zenodo",
+        "version": "Cnn14",
+        "description": "PANNs Cnn14 pretrained on AudioSet (313MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2023-01-01",
+    "model_id": "audio-quality-scorer",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "audio-quality",
+      "multi-model"
+    ],
+    "origin": "mixed",
+    "url": "https://github.com/ascend-inference/audio-quality"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "CLAP",
+      "path": "ascend_inference/thirdparty/CLAP",
+      "description": "LAION CLAP audio-text embedding model",
+      "url": "https://github.com/LAION-AI/CLAP"
+    },
+    {
+      "name": "panns_inference",
+      "path": "ascend_inference/thirdparty/panns_inference",
+      "description": "PANNs audio classification and tagging",
+      "url": "https://github.com/qiuqiangkong/audioset_tagging_cnn"
+    }
+  ]
+}

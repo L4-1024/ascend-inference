@@ -1,0 +1,20 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_generation.runner",
+  "default_args": {
+    "backend": "mmaudio",
+    "text": "ambient sound"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2024-12-11",
+    "model_id": "Kijai/MMAudio_safetensors",
+    "download_count": 2828,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Kijai/MMAudio_safetensors"
+  }
+}

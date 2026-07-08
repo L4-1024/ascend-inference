@@ -1,0 +1,44 @@
+{
+  "server": {
+    "tensor-parallel-size": 1,
+    "dtype": "bfloat16",
+    "max-model-len": 4096,
+    "trust-remote-code": "",
+    "gpu-memory-utilization": 0.95,
+    "kv-cache-dtype": "bfloat16",
+    "enforce-eager": true
+  },
+  "client": {
+    "server-timeout": 480
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Hello, please introduce yourself."
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_completion_tokens": 400,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2026-03-01",
+    "model_id": "Qwen/Qwen3.5-0.8B",
+    "download_count": 1678044,
+    "like_count": 77,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Qwen/Qwen3.5-0.8B"
+  }
+}

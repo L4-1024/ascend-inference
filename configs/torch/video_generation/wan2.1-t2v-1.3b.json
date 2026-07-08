@@ -1,0 +1,20 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "ASCEND_RT_VISIBLE_DEVICES": "0"
+  },
+  "entry": "ascend_inference.models.video_generation.wan_t2v",
+  "default_args": {
+    "prompt": "a curious raccoon peers through a vibrant field of yellow sunflowers"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2025-03-02",
+    "model_id": "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+    "download_count": 10190,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Wan-AI/Wan2.1-T2V-1.3B-Diffusers"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "scene_detect",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "transnet_weights": {
+        "path": "video-evaluation/transnetv2/transnetv2-pytorch-weights.pth",
+        "url": "https://github.com/soCzech/TransNetV2/releases/download/v2.0.0/transnetv2-pytorch-weights.pth",
+        "origin": "github",
+        "version": "v2",
+        "description": "TransNetV2 scene boundary detection model (30MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2020-01-01",
+    "model_id": "transnetv2",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "scene-detection",
+      "video-segmentation"
+    ],
+    "origin": "github",
+    "url": "https://github.com/soCzech/TransNetV2"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "tag2Text",
+      "path": "ascend_inference/thirdparty/tag2Text",
+      "description": "Tag2Text for scene classification and tagging",
+      "url": "https://github.com/xinyu1205/Tag2Text"
+    }
+  ]
+}

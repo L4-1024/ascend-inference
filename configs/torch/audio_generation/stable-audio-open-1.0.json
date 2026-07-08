@@ -1,0 +1,21 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_generation.runner",
+  "default_args": {
+    "backend": "stable_audio",
+    "text": "A peaceful ambient soundscape with gentle piano",
+    "duration": 10.0
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2024-12-04",
+    "model_id": "stabilityai/stable-audio-open-1.0",
+    "download_count": 2445,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/stabilityai/stable-audio-open-1.0"
+  }
+}

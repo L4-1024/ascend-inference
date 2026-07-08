@@ -1,0 +1,44 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "scene_classification",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "tag2text_model": {
+        "path": "video-evaluation/tag2text/tag2text_swin_14m.pth",
+        "url": "https://huggingface.co/xinyu1205/recognize_anything_model/resolve/main/tag2text_swin_14m.pth",
+        "alternative_urls": [
+          "https://hf-mirror.com/xinyu1205/recognize_anything_model/resolve/main/tag2text_swin_14m.pth"
+        ],
+        "origin": "huggingface",
+        "version": "Swin-Base 14M",
+        "description": "Tag2Text image tagging and captioning model (公开仓 recognize_anything_model, ~4.2GB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2023-01-01",
+    "model_id": "xinyu1205/Tag2Text",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "image-tagging",
+      "captioning",
+      "scene-understanding"
+    ],
+    "origin": "huggingface",
+    "url": "https://huggingface.co/xinyu1205/Tag2Text"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "tag2Text",
+      "path": "ascend_inference/thirdparty/tag2Text",
+      "description": "Tag2Text for image tagging and scene classification",
+      "url": "https://github.com/xinyu1205/Tag2Text"
+    }
+  ]
+}

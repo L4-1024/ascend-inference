@@ -1,0 +1,40 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "facial_consistency",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "model_dir": {
+        "path": "video-evaluation/facial-consistency",
+        "url": "https://github.com/deepinsight/insightface/tree/master/model_zoo",
+        "origin": "github",
+        "version": "buffalo_l",
+        "description": "InsightFace buffalo_l face detection and alignment models (326MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2021-01-01",
+    "model_id": "insightface/buffalo_l",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "face-detection",
+      "video-quality"
+    ],
+    "origin": "github",
+    "url": "https://github.com/deepinsight/insightface"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "facial_consistency",
+      "path": "ascend_inference/thirdparty/facial_consistency",
+      "description": "Facial consistency analysis utilities",
+      "url": "https://github.com/deepinsight/insightface"
+    }
+  ]
+}

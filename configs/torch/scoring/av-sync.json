@@ -1,0 +1,41 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "av_sync",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "imagebind": {
+        "path": "av-evaluation/imagebind/imagebind_huge.pth",
+        "url": "https://huggingface.co/facebook/imagebind_huge/resolve/main/imagebind_huge.pth",
+        "origin": "huggingface",
+        "version": "huge",
+        "description": "Meta ImageBind huge model for multimodal embedding (4.5GB)"
+      },
+      "synchformer": {
+        "path": "av-evaluation/synchformer/synchformer_state_dict.pth",
+        "url": "https://huggingface.co/v-iashin/synchformer/resolve/main/synchformer_state_dict.pth",
+        "origin": "huggingface",
+        "version": "v1",
+        "description": "Synchformer audio-visual sync model (907MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2023-01-01",
+    "model_id": "imagebind-synchformer",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "audio-visual",
+      "sync",
+      "multimodal"
+    ],
+    "origin": "mixed",
+    "url": "https://github.com/v-iashin/Synchformer"
+  },
+  "thirdparty_dependencies": []
+}

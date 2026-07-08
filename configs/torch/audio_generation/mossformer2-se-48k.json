@@ -1,0 +1,19 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_generation.enhancement.runner",
+  "default_args": {
+    "input_file": "assets/audio/zh.mp3"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2025-01-04",
+    "model_id": "alibabasglab/MossFormer2_SE_48K",
+    "download_count": 1486,
+    "like_count": 2,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/alibabasglab/MossFormer2_SE_48K"
+  }
+}

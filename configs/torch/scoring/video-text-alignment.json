@@ -1,0 +1,49 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "text_video_alignment",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "viclip_model": {
+        "path": "video-evaluation/viclip/ViClip-InternVid-10M-FLT.pth",
+        "url": "https://huggingface.co/OpenGVLab/VBench_Used_Models/resolve/main/ViClip-InternVid-10M-FLT.pth",
+        "alternative_urls": [
+          "https://hf-mirror.com/OpenGVLab/VBench_Used_Models/resolve/main/ViClip-InternVid-10M-FLT.pth"
+        ],
+        "origin": "huggingface",
+        "description": "ViCLIP checkpoint (torch.load()[model] 格式, ~1.6GB)"
+      },
+      "tokenizer_path": {
+        "path": "video-evaluation/viclip/bpe_simple_vocab_16e6.txt.gz",
+        "url": "https://raw.githubusercontent.com/openai/CLIP/main/clip/bpe_simple_vocab_16e6.txt.gz",
+        "origin": "openai-clip",
+        "description": "OpenAI CLIP BPE tokenizer vocab (raw github, ~1.3MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2023-01-01",
+    "model_id": "laion/ViCLIP",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "video-text",
+      "alignment",
+      "CLIP"
+    ],
+    "origin": "huggingface",
+    "url": "https://huggingface.co/laion/ViCLIP"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "ViCLIP",
+      "path": "ascend_inference/thirdparty/ViCLIP",
+      "description": "Video-CLIP model for video-text alignment scoring",
+      "url": "https://github.com/ArrowLuo/ViCLIP"
+    }
+  ]
+}

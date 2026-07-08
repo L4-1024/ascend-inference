@@ -1,0 +1,53 @@
+{
+  "env": {
+    "HCCL_OP_EXPANSION_MODE": "AIV",
+    "OMP_PROC_BIND": "false",
+    "OMP_NUM_THREADS": "10",
+    "VLLM_USE_V1": "1",
+    "HCCL_BUFFSIZE": "512",
+    "VLLM_ASCEND_ENABLE_MLAPO": "1",
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "server": {
+    "tensor-parallel-size": 4,
+    "max-model-len": 32768,
+    "gpu-memory-utilization": 0.8,
+    "max-num-batched-tokens": 4096,
+    "trust-remote-code": true,
+    "trust-request-chat-template": true,
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\"}"
+  },
+  "client": {
+    "server-timeout": 900
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful coding assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Write a Python function to calculate the Fibonacci sequence."
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_tokens": 128,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2026-01-30",
+    "model_id": "Qwen/Qwen3-Coder-Next",
+    "download_count": 47347,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Qwen/Qwen3-Coder-Next"
+  }
+}

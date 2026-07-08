@@ -1,0 +1,33 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "watermark",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "yolo_model": {
+        "path": "video-evaluation/yolo11x_watermark_detection/best.pt",
+        "url": "https://github.com/ultralytics/ultralytics",
+        "origin": "custom",
+        "version": "yolo11x",
+        "description": "Custom trained YOLO11x watermark detection model (110MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2024-01-01",
+    "model_id": "yolo11x-watermark-detection",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "watermark-detection",
+      "yolo"
+    ],
+    "origin": "custom",
+    "url": "https://github.com/ultralytics/ultralytics"
+  },
+  "thirdparty_dependencies": []
+}

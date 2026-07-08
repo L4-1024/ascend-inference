@@ -1,0 +1,49 @@
+{
+  "env": {
+    "HCCL_OP_EXPANSION_MODE": "AIV",
+    "OMP_PROC_BIND": "false",
+    "OMP_NUM_THREADS": "1",
+    "HCCL_BUFFSIZE": "200",
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "VLLM_ASCEND_BALANCE_SCHEDULING": "1"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "served-model-name": "glm-5.1",
+    "data-parallel-size": 1,
+    "tensor-parallel-size": 16,
+    "enable-expert-parallel": true,
+    "seed": 1024,
+    "max-model-len": 81920,
+    "enable-auto-tool-choice": true,
+    "tool-call-parser": "glm47",
+    "trust-remote-code": true,
+    "gpu-memory-utilization": 0.95,
+    "additional-config": "{\"multistream_overlap_shared_expert\":true, \"ascend_compilation_config\": {\"enable_npugraph_expert\": true}}",
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\"}"
+  },
+  "client": {
+    "server-timeout": 600
+  },
+  "body": {
+    "model": "ZhipuAI/GLM-5.1-FP8",
+    "messages": [
+      {
+        "role": "user",
+        "content": "请介绍一下GLM-5.1-FP8模型的特点和应用场景,好吗。"
+      }
+    ],
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_tokens": 128
+  },
+  "meta": {
+    "created_at": "2026-04-08",
+    "model_id": "Eco-Tech/GLM-5.1-w8a8",
+    "download_count": 36503,
+    "like_count": 3,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Eco-Tech/GLM-5.1-w8a8"
+  }
+}

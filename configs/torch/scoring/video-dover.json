@@ -1,0 +1,48 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "dover",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "dover_weights": {
+        "path": "video-evaluation/dover/DOVER.pth",
+        "url": "https://github.com/QualityAssessment/DOVER/releases/download/v0.1.0/DOVER.pth",
+        "origin": "github",
+        "version": "v0.1.0",
+        "description": "DOVER main model weights (ICCV 2023)"
+      },
+      "convnext_weights": {
+        "path": "video-evaluation/dover/convnext_tiny_1k_224_ema.pth",
+        "url": "https://dl.fbaipublicfiles.com/convnext/convnext_tiny_1k_224_ema.pth",
+        "origin": "facebook",
+        "version": "2022-01-06",
+        "description": "ConvNeXt tiny backbone pretrained on ImageNet-1K"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2022-11-09",
+    "model_id": "QualityAssessment/DOVER",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "video-quality",
+      "quality-assessment",
+      "ICCV2023"
+    ],
+    "origin": "github",
+    "url": "https://github.com/QualityAssessment/DOVER"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "dover",
+      "path": "ascend_inference/thirdparty/dover",
+      "description": "DOVER video quality assessment model",
+      "url": "https://github.com/VQAssessment/DOVER"
+    }
+  ]
+}

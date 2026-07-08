@@ -1,0 +1,61 @@
+{
+  "env": {
+    "HCCL_BUFFSIZE": "1024",
+    "OMP_NUM_THREADS": "64",
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "VLLM_USE_V1": "1",
+    "HCCL_DETERMINISTIC": "true",
+    "HCCL_OP_EXPANSION_MODE": "AIV",
+    "VLLM_ASCEND_ENABLE_DENSE_OPTIMIZE": "1",
+    "TASK_QUEUE_ENABLE": "1",
+    "VLLM_ASCEND_ENABLE_NZ": "2"
+  },
+  "server": {
+    "served-model-name": "GLM4.7",
+    "max-model-len": 131072,
+    "enable-expert-parallel": true,
+    "reasoning-parser": "glm45",
+    "enable-auto-tool-choice": true,
+    "tool-call-parser": "glm47",
+    "trust-remote-code": true,
+    "gpu-memory-utilization": 0.9,
+    "async-scheduling": true,
+    "max-num-seqs": 64,
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\", \"cudagraph_capture_sizes\": [1,4,8,16,32,48,64]}",
+    "data-parallel-size": 2,
+    "tensor-parallel-size": 8,
+    "additional-config": "{\"ascend_scheduler_config\":{\"enabled\":false},\"enable_multistream_moe\":false,\"chunked_prefill_for_mla\":true,\"enable_weight_nz_layout\":true}"
+  },
+  "client": {
+    "server-timeout": 2400
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Tell me about artificial intelligence."
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "max_tokens": 128,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2025-12-22",
+    "model_id": "ZhipuAI/GLM-4.7",
+    "download_count": 356112,
+    "like_count": 200,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/ZhipuAI/GLM-4.7"
+  }
+}

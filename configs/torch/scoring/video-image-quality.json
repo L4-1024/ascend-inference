@@ -1,0 +1,55 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "image_quality",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "clip": {
+        "path": "video-evaluation/image_quality/clip/ViT-B-32.pt",
+        "url": "https://openaipublic.azureedge.net/clip/models/40d364715155f9dabd486c6d25135f780de8ca5db8c4d8e4b8f3d8f8e8e8e8e8/ViT-B-32.pt",
+        "origin": "openai",
+        "version": "ViT-B-32",
+        "description": "OpenAI CLIP ViT-B-32 vision encoder (338MB)"
+      },
+      "liqe": {
+        "path": "video-evaluation/image_quality/pyiqa/liqe_mix.pt",
+        "url": "https://github.com/chaofengc/IQA-PyTorch/releases/download/v0.1/liqe_mix.pt",
+        "origin": "github",
+        "version": "mix",
+        "description": "pyiqa LIQE mixed quality model (338MB)"
+      },
+      "text_feat": {
+        "path": "video-evaluation/image_quality/pyiqa/liqe_text_feat_mix.pt",
+        "url": "https://github.com/chaofengc/IQA-PyTorch/releases/download/v0.1/liqe_text_feat_mix.pt",
+        "origin": "github",
+        "version": "mix",
+        "description": "pyiqa LIQE text features for quality assessment (992KB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2023-01-01",
+    "model_id": "image-quality/liqe",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "image-quality",
+      "video-quality",
+      "IQA"
+    ],
+    "origin": "github",
+    "url": "https://github.com/chaofengc/IQA-PyTorch"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "pyiqa",
+      "path": "pip package",
+      "description": "PyTorch Image Quality Assessment (installed via pip)",
+      "url": "https://github.com/chaofengc/IQA-PyTorch"
+    }
+  ]
+}

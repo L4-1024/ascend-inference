@@ -1,0 +1,23 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "ASCEND_RT_VISIBLE_DEVICES": "0"
+  },
+  "entry": "ascend_inference.models.video_generation.wan_ti2v",
+  "default_args": {
+    "prompt": "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard.",
+    "task": "t2v-A14B",
+    "width": 1280,
+    "height": 720
+  },
+  "num_cards": 8,
+  "meta": {
+    "created_at": "2025-07-17",
+    "model_id": "Wan-AI/Wan2.2-T2V-A14B",
+    "download_count": 288363,
+    "like_count": 170,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Wan-AI/Wan2.2-T2V-A14B"
+  }
+}

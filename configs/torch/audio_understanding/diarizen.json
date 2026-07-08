@@ -1,0 +1,29 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_understanding.diarization.runner",
+  "default_args": {
+    "backend": "diarizen",
+    "input_file": "assets/audio/zh.mp3"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2025-08-28",
+    "model_id": "lvzepeng4youcash/DiariZen",
+    "download_count": 12,
+    "like_count": 0,
+    "tags": [
+      "speaker",
+      "speaker-diarization",
+      "meeting",
+      "wavlm",
+      "wespeaker",
+      "diarizen",
+      "pyannote",
+      "pyannote-audio-pipeline"
+    ],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/lvzepeng4youcash/DiariZen"
+  }
+}

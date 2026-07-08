@@ -1,0 +1,41 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "dynamic_degree",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "raft_model": {
+        "path": "video-evaluation/raft/raft-things.pth",
+        "url": "https://huggingface.co/ddrfan/RAFT/resolve/main/raft-things.pth",
+        "origin": "huggingface",
+        "version": "things",
+        "description": "RAFT optical flow model trained on FlyingThings3D (ddrfan 镜像, ~20MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2020-01-01",
+    "model_id": "princeton-vl/RAFT",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "optical-flow",
+      "motion-estimation",
+      "ECCV2020"
+    ],
+    "origin": "github",
+    "url": "https://github.com/princeton-vl/RAFT"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "RAFT",
+      "path": "ascend_inference/thirdparty/RAFT",
+      "description": "Recurrent All Pairs Field Transforms for optical flow estimation",
+      "url": "https://github.com/princeton-vl/RAFT"
+    }
+  ]
+}

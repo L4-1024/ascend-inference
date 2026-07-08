@@ -1,0 +1,41 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "imaging_quality_musiq",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "musiq_model": {
+        "path": "video-evaluation/musiq/musiq_ava_ckpt.pth",
+        "url": "https://github.com/chaofengc/IQA-PyTorch/releases/download/v0.1-weights/musiq_ava_ckpt-e8d3f067.pth",
+        "origin": "pyiqa",
+        "version": "AVA",
+        "description": "MUSIQ AVA 权重 (pyiqa 镜像, ~103MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2021-01-01",
+    "model_id": "google-research/musiq",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "image-quality",
+      "IQA",
+      "multi-scale"
+    ],
+    "origin": "github",
+    "url": "https://github.com/google-research/musiq"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "pyiqa",
+      "path": "pip package",
+      "description": "PyTorch Image Quality Assessment (installed via pip)",
+      "url": "https://github.com/chaofengc/IQA-PyTorch"
+    }
+  ]
+}

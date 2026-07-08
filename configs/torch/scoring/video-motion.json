@@ -1,0 +1,41 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "motion",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "checkpoint_dir": {
+        "path": "video-evaluation/motion_model",
+        "url": "https://huggingface.co/askerlee/sea_raft_s/resolve/main/sea_raft_s-sintel-bb63371a.ckpt",
+        "origin": "huggingface",
+        "version": "s-sintel",
+        "description": "SEA-RAFT-S optical flow model for motion estimation (35MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2024-01-01",
+    "model_id": "sea-raft-s",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "optical-flow",
+      "motion",
+      "video-quality"
+    ],
+    "origin": "huggingface",
+    "url": "https://github.com/askerlee/sea_raft"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "RAFT",
+      "path": "ascend_inference/thirdparty/RAFT",
+      "description": "RAFT optical flow model for motion estimation",
+      "url": "https://github.com/princeton-vl/RAFT"
+    }
+  ]
+}

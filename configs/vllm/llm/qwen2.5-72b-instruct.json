@@ -1,0 +1,44 @@
+{
+  "env": {},
+  "server": {
+    "tensor-parallel-size": 4,
+    "dtype": "bfloat16",
+    "enforce-eager": true,
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\"}"
+  },
+  "client": {
+    "server-timeout": 480
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Analyze this audio, image, and video together."
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "max_tokens": 128,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2024-09-17",
+    "model_id": "Qwen/Qwen2.5-72B-Instruct",
+    "download_count": 4616948,
+    "like_count": 219,
+    "tags": [
+      "chat"
+    ],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Qwen/Qwen2.5-72B-Instruct"
+  }
+}

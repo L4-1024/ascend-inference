@@ -1,41 +1,53 @@
 {
-    "env": {
-        "ASCEND_RT_VLLM_ENABLE_NATIVE_OP": "1",
-        "VLLM_ATTN_BACKEND": "FLASH_ATTN"
-    },
-    "server": {
-        "port": 9012,
-        "tensor-parallel-size": 1,
-        "max-model-len": 128000,
-        "trust-remote-code": true,
-        "max-num-seqs": 256,
-        "allowed-local-media-path": "/workspace/ascend-sact/ascend-test/examples/_samples",
-        "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\"}"
-    },
-    "client": {
-        "server-timeout": 180
-    },
-    "body": {
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": "请描述图片中的内容"
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": "file:///workspace/ascend-sact/ascend-test/examples/_samples/single_person.jpg"
-                        }
-                    }
-                ]
+  "env": {
+    "ASCEND_RT_VLLM_ENABLE_NATIVE_OP": "1",
+    "VLLM_ATTN_BACKEND": "FLASH_ATTN"
+  },
+  "server": {
+    "tensor-parallel-size": 1,
+    "max-model-len": 128000,
+    "trust-remote-code": true,
+    "max-num-seqs": 256,
+    "allowed-local-media-path": "/workspace/ascend-sact/ascend-test/examples/_samples",
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_DECODE_ONLY\"}"
+  },
+  "client": {
+    "server-timeout": 180
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "请描述图片中的内容"
+          },
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "file:///workspace/ascend-sact/ascend-inference/assets/single_person.jpg"
             }
-        ],
-        "temperature": 0.7,
-        "max_tokens": 1024,
-        "stream": false
-    },
-    "model_id": "moonshotai/Kimi-VL-A3B-Instruct"
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "max_tokens": 1024,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2025-04-10",
+    "model_id": "moonshotai/Kimi-VL-A3B-Instruct",
+    "download_count": 121123,
+    "like_count": 16,
+    "tags": [
+      "agent",
+      "video",
+      "screenspot",
+      "long-context"
+    ],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/moonshotai/Kimi-VL-A3B-Instruct"
+  }
 }

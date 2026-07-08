@@ -1,51 +1,58 @@
 {
-    "_reference": [
-        "参考项目: Ascend-SACT/ascend-test/examples/vllm/config/vlm/hunyuan-ocr.json",
-        "模型元数据: Tencent-Hunyuan/HunyuanOCR/config.json (HunYuanVLForConditionalGeneration, ~1B params, bfloat16)",
-        "NPU适配: vllm-ascend examples (gpu-memory-utilization 参数在NPU上同样可用)",
-        "GPU->NPU差异: 新增 ASCEND_RT_VLLM_ENABLE_NATIVE_OP, VLLM_ATTN_BACKEND 环境变量; server参数与GPU一致",
-        "body 仅作为服务联调用示例请求; OCRBench 评测请使用 tools/ocrbench_api_runner.py 与 tools/run_ocrbench.sh 中的专用请求参数"
-    ],
-    "env": {
-        "ASCEND_RT_VLLM_ENABLE_NATIVE_OP": "1",
-        "VLLM_ATTN_BACKEND": "FLASH_ATTN"
-    },
-    "server": {
-        "port": 9002,
-        "tensor-parallel-size": 1,
-        "trust-remote-code": true,
-        "no-enable-prefix-caching": true,
-        "max-model-len": 4608,
-        "max-num-seqs": 150,
-        "max-num-batched-tokens": 40000,
-        "gpu-memory-utilization": 0.9,
-        "allowed-local-media-path": "/",
-        "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
-    },
-    "client": {
-        "server-timeout": 180
-    },
-    "body": {
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": "<image>\nFree OCR. "
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": "file:///workspace/ascend-sact/ascend-test/examples/_samples/single_person.jpg"
-                        }
-                    }
-                ]
+  "_reference": [
+    "参考项目: Ascend-SACT/ascend-test/examples/vllm/config/vlm/hunyuan-ocr.json",
+    "模型元数据: Tencent-Hunyuan/HunyuanOCR/config.json (HunYuanVLForConditionalGeneration, ~1B params, bfloat16)",
+    "NPU适配: vllm-ascend examples (gpu-memory-utilization 参数在NPU上同样可用)",
+    "GPU->NPU差异: 新增 ASCEND_RT_VLLM_ENABLE_NATIVE_OP, VLLM_ATTN_BACKEND 环境变量; server参数与GPU一致",
+    "body 仅作为服务联调用示例请求; OCRBench 评测请使用 tools/ocrbench_api_runner.py 与 tools/run_ocrbench.sh 中的专用请求参数"
+  ],
+  "env": {
+    "ASCEND_RT_VLLM_ENABLE_NATIVE_OP": "1",
+    "VLLM_ATTN_BACKEND": "FLASH_ATTN"
+  },
+  "server": {
+    "tensor-parallel-size": 1,
+    "trust-remote-code": true,
+    "no-enable-prefix-caching": true,
+    "max-model-len": 4608,
+    "max-num-seqs": 150,
+    "max-num-batched-tokens": 40000,
+    "gpu-memory-utilization": 0.9,
+    "allowed-local-media-path": "/",
+    "compilation-config": "{\"cudagraph_capture_sizes\": [1, 2, 4, 8, 16, 32, 64, 128]}"
+  },
+  "client": {
+    "server-timeout": 180
+  },
+  "body": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "<image>\nFree OCR. "
+          },
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "file:///workspace/ascend-sact/ascend-inference/assets/single_person.jpg"
             }
-        ],
-        "temperature": 0.7,
-        "max_tokens": 1024,
-        "stream": false
-    },
-    "model_id": "Tencent-Hunyuan/HunyuanOCR"
+          }
+        ]
+      }
+    ],
+    "temperature": 0.7,
+    "max_tokens": 1024,
+    "stream": false
+  },
+  "meta": {
+    "created_at": "2025-11-18",
+    "model_id": "Tencent-Hunyuan/HunyuanOCR",
+    "download_count": 1671790,
+    "like_count": 90,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Tencent-Hunyuan/HunyuanOCR"
+  }
 }

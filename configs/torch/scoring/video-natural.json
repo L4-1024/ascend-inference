@@ -1,0 +1,40 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "natural",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "clip_model": {
+        "path": "video-evaluation/relaion2b-natural-scorer/clip-vit-large-patch14",
+        "url": "https://huggingface.co/openai/clip-vit-large-patch14",
+        "origin": "huggingface",
+        "version": "large-patch14",
+        "description": "OpenAI CLIP ViT-Large-Patch14 for naturalness scoring (6.4GB)"
+      },
+      "classifier_weights": {
+        "path": "video-evaluation/relaion2b-natural-scorer/classifier_weights.json",
+        "url": "https://github.com/relaion2b/natural-scorer",
+        "origin": "custom",
+        "version": "v1",
+        "description": "Custom trained classifier weights for naturalness scoring (19KB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2024-01-01",
+    "model_id": "relaion2b-natural-scorer",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "video-quality",
+      "naturalness"
+    ],
+    "origin": "custom",
+    "url": "https://github.com/ascend-inference/natural-scorer"
+  },
+  "thirdparty_dependencies": []
+}

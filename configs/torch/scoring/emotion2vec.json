@@ -1,0 +1,31 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "emotion2vec",
+    "input_file": "assets/audio/zh.mp3",
+    "weights": {
+      "model_dir": {
+        "path": "audio-evaluation/emotion2vec",
+        "url": "https://modelscope.cn/models/iic/emotion2vec_base_finetuned",
+        "origin": "modelscope",
+        "version": "base-finetuned",
+        "description": "emotion2vec base model fine-tuned for emotion recognition"
+      }
+    }
+  },
+  "num_cards": 1,
+  "model_id": "iic/emotion2vec_base_finetuned",
+  "meta": {
+    "created_at": "2024-01-30",
+    "model_id": "iic/emotion2vec_base_finetuned",
+    "download_count": 636106,
+    "like_count": 61,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/iic/emotion2vec_base_finetuned"
+  },
+  "thirdparty_dependencies": []
+}

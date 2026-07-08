@@ -1,0 +1,21 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "ASCEND_RT_VISIBLE_DEVICES": "0"
+  },
+  "entry": "ascend_inference.models.video_generation.wan_ti2v",
+  "default_args": {
+    "prompt": "A cat running in a green field",
+    "image": "assets/single_person.jpg"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2025-07-28",
+    "model_id": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+    "download_count": 9216,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Wan-AI/Wan2.2-TI2V-5B-Diffusers"
+  }
+}

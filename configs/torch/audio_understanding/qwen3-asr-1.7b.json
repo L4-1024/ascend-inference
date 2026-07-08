@@ -1,0 +1,19 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.audio_understanding.asr.runner",
+  "default_args": {
+    "input_file": "assets/audio/zh.mp3"
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2026-01-28",
+    "model_id": "Qwen/Qwen3-ASR-1.7B",
+    "download_count": 428448,
+    "like_count": 135,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/Qwen/Qwen3-ASR-1.7B"
+  }
+}

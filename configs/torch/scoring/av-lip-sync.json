@@ -1,0 +1,54 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "lip_sync",
+    "input_file": "assets/videos/sample.mp4",
+    "weights": {
+      "syncnet_dir": {
+        "path": "av-evaluation/syncnet",
+        "url": "https://www.robots.ox.ac.uk/~vgg/data/syncnet/",
+        "origin": "oxford",
+        "version": "v2",
+        "description": "SyncNet lip-sync detection model directory"
+      },
+      "syncnet_model": {
+        "path": "av-evaluation/syncnet/syncnet_v2.model",
+        "url": "https://www.robots.ox.ac.uk/~vgg/data/syncnet/syncnet_v2.model",
+        "origin": "oxford",
+        "version": "v2",
+        "description": "SyncNet v2 model weights (53MB)"
+      },
+      "sfd_face": {
+        "path": "av-evaluation/syncnet/sfd_face.pth",
+        "url": "https://www.adrianbulat.com/downloads/python-fan/sfd_face.pth",
+        "origin": "adrianbulat",
+        "version": "S3FD",
+        "description": "S3FD face detector for SyncNet (86MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2016-01-01",
+    "model_id": "syncnet",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "lip-sync",
+      "audio-visual"
+    ],
+    "origin": "oxford",
+    "url": "https://www.robots.ox.ac.uk/~vgg/data/syncnet/"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "syncnet_python",
+      "path": "ascend_inference/thirdparty/syncnet_python",
+      "description": "SyncNet lip-sync detection model",
+      "url": "https://github.com/joonson/syncnet_python"
+    }
+  ]
+}

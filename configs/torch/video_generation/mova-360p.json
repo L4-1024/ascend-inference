@@ -1,0 +1,26 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
+    "TOKENIZERS_PARALLELISM": "false"
+  },
+  "entry": "ascend_inference.models.video_generation.mova",
+  "default_args": {
+    "prompt": "A man in a blue blazer and glasses speaks in a formal indoor setting.",
+    "height": 352,
+    "width": 640,
+    "num_inference_steps": 25,
+    "cp_size": 8,
+    "seed": 42,
+    "offload": "cpu"
+  },
+  "num_cards": 8,
+  "meta": {
+    "created_at": "2026-01-30",
+    "model_id": "OpenMoss/MOVA-360p",
+    "download_count": 2325,
+    "like_count": 0,
+    "tags": [],
+    "origin": "modelscope",
+    "url": "https://modelscope.cn/models/OpenMoss/MOVA-360p"
+  }
+}

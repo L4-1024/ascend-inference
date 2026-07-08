@@ -1,0 +1,41 @@
+{
+  "env": {
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
+  },
+  "entry": "ascend_inference.models.scoring.runner",
+  "default_args": {
+    "scorer": "audiobox_aesthetic",
+    "input_file": "assets/audio/zh.mp3",
+    "weights": {
+      "checkpoint": {
+        "path": "audio-evaluation/audiobox-aesthetics/checkpoint.pt",
+        "url": "https://huggingface.co/facebook/audiobox-aesthetics/resolve/main/checkpoint.pt",
+        "origin": "huggingface",
+        "version": "v1",
+        "description": "AudioBox Aesthetics model checkpoint for audio quality assessment (397MB)"
+      }
+    }
+  },
+  "num_cards": 1,
+  "meta": {
+    "created_at": "2024-01-01",
+    "model_id": "facebook/audiobox-aesthetics",
+    "download_count": 0,
+    "like_count": 0,
+    "tags": [
+      "audio-quality",
+      "aesthetics",
+      "audio-evaluation"
+    ],
+    "origin": "huggingface",
+    "url": "https://huggingface.co/facebook/audiobox-aesthetics"
+  },
+  "thirdparty_dependencies": [
+    {
+      "name": "audiobox_aesthetics",
+      "path": "ascend_inference/thirdparty/audiobox_aesthetics",
+      "description": "AudioBox Aesthetics model for audio quality scoring",
+      "url": "https://github.com/facebookresearch/audiobox-aesthetics"
+    }
+  ]
+}
