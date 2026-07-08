@@ -118,3 +118,6 @@ test/__pycache__/
 test/*.pyc
 test/*.pyo
 test/*.log
+
+# 游离的 IQA-PyTorch 克隆（已 vendored 到 thirdparty/IQA-PyTorch）
+pip package/
