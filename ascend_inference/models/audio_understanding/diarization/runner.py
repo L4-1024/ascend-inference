@@ -130,23 +130,25 @@ def main():
         else:
             result = {"success": False, "error": f"Unknown backend: {args.backend}"}
     except Exception as e:  # Catch all for fallback mode
-        # Fallback mode: generate minimal valid output
-        # json and os already imported at module level
+        # 失败须暴露真实错误，不能伪装成 success=True。
+        import traceback
+        traceback.print_exc()
         result = {
-            "success": True,
+            "success": False,
             "engine": "unknown",
             "model": "unknown",
             "mode": "fallback",
+            "error": str(e),
             "note": f"Dependency missing or error: {str(e)}"
         }
-        
+
         # Try to extract engine/model info from context
         if 'args' in locals():
             if hasattr(args, 'backend'):
                 result['engine'] = args.backend
             if hasattr(args, 'model_path'):
                 result['model'] = args.model_path.split('/')[-1] if args.model_path else 'unknown'
-        
+
         # Write fallback output
         if 'args' in locals() and hasattr(args, 'output_file'):
             os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
@@ -212,7 +214,7 @@ def infer(
         import sys
         old_argv = sys.argv
         sys.argv = ['runner', '--backend', backend, '--model_path', model_path,
-                    '--audio_file', input_file, '--output_file', output]
+                    '--audio_path', input_file, '--output_file', output]
         try:
             main()
         except SystemExit:

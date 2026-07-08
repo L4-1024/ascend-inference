@@ -45,6 +45,53 @@ def dino_transform(n_px: int):
     ])
 
 
+def _remap_dino_state_dict(state_dict: dict) -> dict:
+    """将旧版 transformers ViT state_dict 键名映射到 transformers 5.x 命名。
+
+    旧版（HuggingFace facebook/dino-vitb16 pytorch_model.bin）:
+        encoder.layer.{N}.attention.attention.{query,key,value}
+        encoder.layer.{N}.attention.output.dense
+        encoder.layer.{N}.intermediate.dense
+        encoder.layer.{N}.{layernorm_before,layernorm_after}
+    新版 transformers 5.x:
+        layers.{N}.attention.{q,k,v}_proj
+        layers.{N}.attention.o_proj
+        layers.{N}.mlp.{fc1,fc2}
+        layers.{N}.{layernorm_before,layernorm_after}
+    embeddings.* / layernorm.* 键名不变。
+    """
+    attn_map = {"query": "q_proj", "key": "k_proj", "value": "v_proj"}
+    remapped = {}
+    for k, v in state_dict.items():
+        nk = k
+        if k.startswith("encoder.layer."):
+            parts = k.split(".")
+            # encoder.layer.{N}.<rest>
+            n = parts[2]
+            rest = ".".join(parts[3:])
+            if rest.startswith("attention.attention."):
+                proj = rest.split(".")[-2]  # query/key/value
+                tail = rest.split(".")[-1]  # weight/bias
+                nk = f"layers.{n}.attention.{attn_map[proj]}.{tail}"
+            elif rest.startswith("attention.output.dense."):
+                tail = rest.split(".")[-1]
+                nk = f"layers.{n}.attention.o_proj.{tail}"
+            elif rest.startswith("intermediate.dense."):
+                tail = rest.split(".")[-1]
+                nk = f"layers.{n}.mlp.fc1.{tail}"
+            elif rest.startswith("output.dense."):
+                tail = rest.split(".")[-1]
+                nk = f"layers.{n}.mlp.fc2.{tail}"
+            elif rest.startswith("layernorm_before."):
+                tail = rest.split(".")[-1]
+                nk = f"layers.{n}.layernorm_before.{tail}"
+            elif rest.startswith("layernorm_after."):
+                tail = rest.split(".")[-1]
+                nk = f"layers.{n}.layernorm_after.{tail}"
+        remapped[nk] = v
+    return remapped
+
+
 class SubjectConsistencyScorer(VideoScorer):
     """Subject consistency scorer using DINO ViT-B/16.
     
@@ -78,35 +125,30 @@ class SubjectConsistencyScorer(VideoScorer):
                     f"Please download DINO ViT-B/16 weights from "
                     f"https://dl.fbaipublicfiles.com/dino/dino_vitb16_pretrain/dino_vitb16_pretrain.pth"
                 )
-            
-            # Try loading as complete model first
-            try:
-                self.__class__._model = torch.load(dino_path, map_location="cpu")
-                logger.info("Loaded DINO model as complete checkpoint")
-            except Exception:
-                # If that fails, create model structure and load state_dict
-                from torchvision.models import vit_b_16
-                self.__class__._model = vit_b_16(pretrained=False)
-                
-                # Load state_dict
-                checkpoint = torch.load(dino_path, map_location="cpu")
-                if isinstance(checkpoint, dict) and 'state_dict' in checkpoint:
-                    state_dict = checkpoint['state_dict']
-                elif isinstance(checkpoint, dict):
-                    state_dict = checkpoint
-                else:
-                    raise ValueError(f"Unsupported checkpoint format in {dino_path}")
-                
-                # Try to load state_dict (may need key adaptation)
-                try:
-                    self.__class__._model.load_state_dict(state_dict, strict=True)
-                except RuntimeError:
-                    # If strict loading fails, try with strict=False
-                    logger.warning("Strict state_dict loading failed, trying with strict=False")
-                    self.__class__._model.load_state_dict(state_dict, strict=False)
-                
-                logger.info("Loaded DINO ViT-B/16 from state_dict")
-            
+
+            # DINO 预训练权重是 state_dict（OrderedDict），需先构建对应架构再加载，
+            # 不能直接对 state_dict 调用 .to()。
+            # 本仓库的 dino_vitb16_pretrain.pth 来源于 HuggingFace facebook/dino-vitb16
+            # 的 pytorch_model.bin，键名为旧版 transformers.ViTModel 格式
+            # （encoder.layer.N.attention.attention.query 等），无 pooler/classifier。
+            # 当前 transformers 5.x 将 ViT 键名重命名为 layers.N.attention.q_proj 等，
+            # 故需重映射后用 ViTModel(add_pooling_layer=False) 加载。
+            from transformers import ViTConfig, ViTModel
+
+            config = ViTConfig(
+                hidden_size=768,
+                num_hidden_layers=12,
+                num_attention_heads=12,
+                intermediate_size=3072,
+                image_size=224,
+                patch_size=16,
+            )
+            self.__class__._model = ViTModel(config, add_pooling_layer=False)
+
+            state_dict = torch.load(dino_path, map_location="cpu")
+            state_dict = _remap_dino_state_dict(state_dict)
+            self.__class__._model.load_state_dict(state_dict, strict=True)
+
             self.__class__._model = self.__class__._model.to(self._device).eval()
             logger.info(f"DINO ViT-B/16 loaded on {self._device}")
             
@@ -131,7 +173,11 @@ class SubjectConsistencyScorer(VideoScorer):
             
             for i in range(frames_tensor.shape[0]):
                 image = frames_tensor[i].unsqueeze(0)
-                image_features = self.__class__._model(image)
+                # ViTModel 返回 BaseModelOutputWithPooling，取 CLS token (last_hidden_state[:,0])
+                # interpolate_pos_encoding=True 以兼容 Resize(224) 保持长宽比的非方形输入
+                image_features = self.__class__._model(
+                    image, interpolate_pos_encoding=True
+                ).last_hidden_state[:, 0]
                 image_features = F.normalize(image_features, dim=-1, p=2)
                 
                 if i == 0:

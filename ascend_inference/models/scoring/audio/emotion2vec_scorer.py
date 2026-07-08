@@ -11,10 +11,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-import librosa
-import numpy as np
-import torch
-
 from ascend_inference.logging import global_logger, setup_global_logger
 
 if global_logger is None:
@@ -42,17 +38,24 @@ class Emotion2VecScorer:
         self.device = "cpu"  # Use CPU for compatibility
 
     def _load_model(self, model_path: str):
-        """Load emotion2vec model and processor."""
+        """Load emotion2vec model and processor.
+
+        iic/emotion2vec_base_finetuned 是 ModelScope/FunASR 格式（config.yaml +
+        emotion2vec_base.pt），须用 funasr.AutoModel 加载，而非 transformers
+        AutoModelForAudioClassification（后者要求 HF preprocessor_config.json）。
+        """
         if self._model is None:
             logger.info(f"Loading emotion2vec model from {model_path}")
             try:
-                from transformers import AutoModelForAudioClassification, AutoFeatureExtractor
-                
-                self._processor = AutoFeatureExtractor.from_pretrained(model_path)
-                self._model = AutoModelForAudioClassification.from_pretrained(model_path)
-                self._model.to(self.device)
-                self._model.eval()
-                logger.info("Emotion2vec model loaded successfully")
+                from funasr import AutoModel
+
+                self._model = AutoModel(
+                    model=model_path,
+                    trust_remote_code=True,
+                    disable_update=True,
+                    device=self.device,
+                )
+                logger.info("Emotion2vec model loaded successfully (funasr)")
             except Exception as e:
                 logger.error(f"Failed to load emotion2vec model: {e}")
                 raise
@@ -83,42 +86,35 @@ class Emotion2VecScorer:
         try:
             self._load_model(model_path)
 
-            # Load and preprocess audio
+            # funasr emotion2vec 推理
             logger.info(f"Processing audio: {audio_path}")
-            audio, sr = librosa.load(audio_path, sr=16000, mono=True)
-            
-            # Extract features
-            inputs = self._processor(audio, sampling_rate=16000, return_tensors="pt")
-            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+            res = self._model.generate(
+                audio_path, granularity="utterance", extract_embedding=False
+            )
+            if not res:
+                return {**EMOTION2VEC_INIT_RESULT, "error": "funasr returned empty result"}
 
-            # Run inference
-            with torch.no_grad():
-                outputs = self._model(**inputs)
-                logits = outputs.logits
-                probs = torch.softmax(logits, dim=-1)
-                
-                # Get top prediction
-                predicted_idx = probs.argmax(dim=-1).item()
-                confidence = probs[0, predicted_idx].item()
-                
-                # Get label
-                if hasattr(self._model.config, 'id2label'):
-                    emotion = self._model.config.id2label[predicted_idx]
-                else:
-                    emotion = f"emotion_{predicted_idx}"
-
+            labels = res[0].get("labels", [])
+            # funasr emotion2vec 返回按概率降序排列的情绪标签列表
+            if isinstance(labels, list) and labels:
+                emotion = labels[0]
                 result = {
                     "emotion": emotion,
-                    "confidence": round(confidence, 4),
-                    "all_emotions": self._model.config.id2label if hasattr(self._model.config, 'id2label') else {},
-                    "all_scores": {
-                        self._model.config.id2label.get(i, f"emotion_{i}"): round(p.item(), 4)
-                        for i, p in enumerate(probs[0])
-                    } if hasattr(self._model.config, 'id2label') else {},
+                    "confidence": 1.0,
+                    "all_emotions": labels,
                 }
+            elif isinstance(labels, dict) and labels:
+                emotion = max(labels, key=labels.get)
+                result = {
+                    "emotion": emotion,
+                    "confidence": round(float(labels[emotion]), 4),
+                    "all_scores": {k: round(float(v), 4) for k, v in labels.items()},
+                }
+            else:
+                return {**EMOTION2VEC_INIT_RESULT, "error": f"Unexpected labels: {labels!r}"}
 
-                logger.info(f"Emotion prediction: {emotion} (confidence: {confidence:.4f})")
-                return result
+            logger.info(f"Emotion prediction: {result['emotion']}")
+            return result
 
         except Exception as e:
             logger.error(f"Emotion2vec scoring failed: {e}", exc_info=True)

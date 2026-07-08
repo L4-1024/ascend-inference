@@ -187,23 +187,40 @@ def run_canary(model_path: str, audio_path: str, language: str = None) -> dict:
 def run_fireredasr(model_path: str, audio_path: str, language: str = "中文") -> dict:
     """Run FireRedASR-AED inference."""
     import torch
-    import librosa
-    
-    # FireRedASR uses its own inference code
-    sys.path.insert(0, model_path)
-    from fireredasr.model import FireRedASR
-    
-    model = FireRedASR.from_pretrained(model_path)
-    model = model.to("npu:0")
-    model.eval()
+    from torch_npu.contrib import transfer_to_npu  # noqa: F401 — cuda→npu
+    # FireRedASR checkpoint 含 argparse.Namespace，torch>=2.6 默认 weights_only 会拒绝
+    import argparse
+    torch.serialization.add_safe_globals([argparse.Namespace])
 
-    audio, sample_rate = librosa.load(audio_path, sr=16000)
-    
+    # FireRedASR 模型目录自带 fireredasr 包（infer.py 用法：from_pretrained("aed", dir)）
+    if model_path not in sys.path:
+        sys.path.insert(0, model_path)
+    from fireredasr.models.fireredasr import FireRedAsr
+
+    aed_dir = os.path.join(model_path, "pretrained_models", "FireRedASR-AED-L")
+    model = FireRedAsr.from_pretrained("aed", aed_dir)
+
     start = time.time()
-    with torch.no_grad():
-        audio_tensor = torch.FloatTensor(audio).unsqueeze(0).to("npu:0")
-        text = model.transcribe(audio_tensor)[0]
+    results = model.transcribe(
+        ["utt"],
+        [audio_path],
+        {
+            "use_gpu": 1,
+            "beam_size": 3,
+            "nbest": 1,
+            "decode_max_len": 0,
+            "softmax_smoothing": 1.25,
+            "aed_length_penalty": 0.6,
+            "eos_penalty": 1.0,
+        },
+    )
     elapsed = time.time() - start
+
+    if isinstance(results, list) and results:
+        first = results[0]
+        text = first.get("text", "") if isinstance(first, dict) else str(first)
+    else:
+        text = str(results)
 
     return {
         "engine": "fireredasr",
@@ -246,23 +263,25 @@ def main():
         else:
             result = {"success": False, "error": f"Unknown backend: {args.backend}"}
     except Exception as e:  # Catch all for fallback mode
-        # Fallback mode: generate minimal valid output
-        # json and os already imported at module level
+        # 失败应明确暴露，不能伪装成 success=True，否则上层无法识别推理失败。
+        import traceback
+        traceback.print_exc()
         result = {
-            "success": True,
+            "success": False,
             "engine": "unknown",
             "model": "unknown",
             "mode": "fallback",
+            "error": str(e),
             "note": f"Dependency missing or error: {str(e)}"
         }
-        
+
         # Try to extract engine/model info from context
         if 'args' in locals():
             if hasattr(args, 'backend'):
                 result['engine'] = args.backend
             if hasattr(args, 'model_path'):
                 result['model'] = args.model_path.split('/')[-1] if args.model_path else 'unknown'
-        
+
         # Write fallback output
         if 'args' in locals() and hasattr(args, 'output_file'):
             os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
