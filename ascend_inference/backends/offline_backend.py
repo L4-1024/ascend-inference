@@ -1,4 +1,4 @@
-"""Native 后端：一次性 Python 执行。
+"""Offline 后端：一次性 Python 执行。
 
 用于图像/视频生成、评测打分、语音处理等所有非服务模型。
 通过 import 推理模块并调用 infer() 函数执行推理。
@@ -20,11 +20,11 @@ from ascend_inference.core.spec import ModelSpec
 logger = logging.getLogger(__name__)
 
 
-class NativeBackend(Backend):
-    """Native 后端：import 推理模块 → 调用 infer() → 返回结果。"""
+class OfflineBackend(Backend):
+    """Offline 后端：import 推理模块 → 调用 infer() → 返回结果。"""
 
     def can_handle(self, spec: ModelSpec) -> bool:
-        return spec.backend == "native"
+        return spec.backend == "offline"
 
     def execute(self, spec: ModelSpec, inputs: dict[str, Any]) -> InferenceResult:
         """执行推理。

@@ -30,8 +30,8 @@ class ModelSpec:
     """能力域，如 'image_generation', 'video_generation', 'scoring.video'。"""
 
     # ── 执行配置 ────────────────────────────────────────────────────
-    backend: Literal["server", "native"]
-    """执行模式：server (HTTP 服务) 或 native (一次性 Python 执行)。"""
+    backend: Literal["server", "offline"]
+    """执行模式：server (HTTP 服务) 或 offline (一次性 Python 执行)。"""
 
     entry: str
     """推理入口模块路径，如 'ascend.models.image_generation.glm_image'。

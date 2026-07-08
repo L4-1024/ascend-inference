@@ -138,10 +138,11 @@ class ServerBackend(Backend):
         server_config = config.get("server", {})
 
         port = server_config.get("port", 9001 if engine == "vllm" else 30111)
+        meta = config.get("meta") or {}
         served_model_name = (
             server_config.get("served-model-name")
             or config.get("model_name")
-            or config.get("model_id")
+            or (meta.get("model_id") if isinstance(meta, dict) else None)
             or os.path.basename(model_path)
         )
 
