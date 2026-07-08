@@ -36,5 +36,8 @@
         "max_tokens": 128,
         "stream": false
     },
-    "model_id": "Qwen/Qwen3-Omni-30B-A3B-Thinking"
+    "model_id": "Qwen/Qwen3-Omni-30B-A3B-Thinking",
+    "fast_validation": {
+        "max_tokens": 32
+    }
 }

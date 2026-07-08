@@ -32,5 +32,8 @@
             }
         ]
     },
-    "model_id": "XiaomiMiMo/MiMo-VL-7B-RL-2508"
+    "model_id": "XiaomiMiMo/MiMo-VL-7B-RL-2508",
+    "fast_validation": {
+        "max_tokens": 32
+    }
 }

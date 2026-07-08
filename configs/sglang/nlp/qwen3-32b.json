@@ -36,5 +36,8 @@
         "max_tokens": 2048,
         "stream": false
     },
-    "model_id": "Qwen/Qwen3-32B"
+    "model_id": "Qwen/Qwen3-32B",
+    "fast_validation": {
+        "max_tokens": 32
+    }
 }
