@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import subprocess
 import sys
 from typing import Any
@@ -47,8 +48,9 @@ def infer(
     output_dir = os.path.dirname(output)
     output_name = os.path.basename(output)
 
+    sglang_bin = shutil.which("sglang") or os.path.join(os.path.dirname(sys.executable), "sglang")
     cmd = [
-        sys.executable, "-m", "sglang.generate",
+        sglang_bin, "generate",
         "--model-path", model_path,
         "--text-encoder-cpu-offload=false",
         "--image-encoder-cpu-offload=false",

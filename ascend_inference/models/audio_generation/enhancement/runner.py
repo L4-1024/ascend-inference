@@ -174,48 +174,44 @@ def infer(
 
     Args:
         model_path: 模型权重路径。
-        output: 输出 JSON 文件路径。
+        output: 输出音频文件路径（.wav，增强后音频）。
         input_file: 输入音频文件路径。
         **kwargs: 额外参数。
 
     Returns:
-        输出文件路径。
+        输出音频文件路径。
     """
     import json
     import os
-    import time
+    import tempfile
 
     if not input_file:
         raise ValueError("input_file 参数不能为空")
 
-    start_time = time.time()
+    # output 是音频文件路径（.wav）；JSON 元信息写临时文件
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as tmp:
+        json_output_path = tmp.name
+
     try:
         import sys
         old_argv = sys.argv
-        sys.argv = ['runner', '--model_path', model_path, '--audio_file', input_file, '--output_file', output]
+        sys.argv = ['runner', '--backend', 'mossformer2', '--model_path', model_path,
+                    '--audio_file', input_file, '--output_file', json_output_path,
+                    '--output_audio', output]
         try:
             main()
         except SystemExit:
             pass
         sys.argv = old_argv
-        
-        if os.path.exists(output):
-            with open(output, 'r') as f:
-                result = json.load(f)
-            if not result.get('success'):
-                raise Exception(result.get('error', 'Enhancement failed'))
-        else:
-            raise Exception("Output file not created")
-    except Exception as e:
-        result = {
-            "success": False,
-            "error": str(e),
-            "engine": "enhancement",
-            "model_path": model_path,
-            "input_file": input_file,
-        }
-        os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
-        with open(output, "w", encoding="utf-8") as f:
-            json.dump(result, f, indent=2, ensure_ascii=False)
+
+        if not os.path.exists(json_output_path):
+            raise Exception("输出 JSON 未生成")
+        with open(json_output_path, 'r') as f:
+            result = json.load(f)
+        if not result.get('success'):
+            raise Exception(result.get('error', 'Enhancement failed'))
+    finally:
+        if os.path.exists(json_output_path):
+            os.remove(json_output_path)
 
     return output

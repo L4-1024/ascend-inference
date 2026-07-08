@@ -65,7 +65,7 @@ def infer(
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
 
     if image == "" or image is None:
-        logger.info(f"文本到图像生成: prompt='{prompt[:50]}...'")
+        logger.info(f"文本到图像生成: prompt='{prompt}'")
         result_image = pipe(
             prompt=prompt,
             height=height,
@@ -75,7 +75,7 @@ def infer(
             generator=torch.Generator(device="npu").manual_seed(base_seed),
         ).images[0]
     else:
-        logger.info(f"图像条件生成: prompt='{prompt[:50]}...', image={image}")
+        logger.info(f"图像条件生成: prompt='{prompt}', image={image}")
         cond_image = Image.open(image).convert("RGB")
         result_image = pipe(
             prompt=prompt,

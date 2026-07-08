@@ -258,13 +258,13 @@ def infer(
 
     Args:
         model_path: 模型权重路径。
-        output: 输出 JSON 文件路径。
+        output: 输出文件路径（音频生成时为音频文件路径，音频理解时为 JSON 路径）。
         backend: 音频生成后端 (stable_audio/mmaudio/beats)。
         text: 文本提示。
         duration: 音频时长（秒）。
         audio_path: 输入音频路径（用于 BEATs）。
         video_path: 输入视频路径（用于 MMAudio）。
-        output_audio: 输出音频文件路径。
+        output_audio: 输出音频文件路径（可选，默认使用 output）。
         **kwargs: 额外参数。
 
     Returns:
@@ -280,11 +280,21 @@ def infer(
     if not audio_path and input_file:
         audio_path = input_file
 
+    # 判断是否为音频生成后端（需要保存音频文件）
+    is_audio_generation = backend in ["stable_audio", "mmaudio"]
+    
+    # 对于音频生成，output 是音频文件路径；对于 beats，output 是 JSON 路径
+    audio_output_path = output if is_audio_generation else output_audio
+    
+    # 如果显式提供了 output_audio，优先使用
+    if output_audio and is_audio_generation:
+        audio_output_path = output_audio
+
     try:
         if backend == "stable_audio":
-            result = run_stable_audio(model_path, text, duration, output_audio)
+            result = run_stable_audio(model_path, text, duration, audio_output_path)
         elif backend == "mmaudio":
-            result = run_mmaudio(model_path, text, video_path, output_audio)
+            result = run_mmaudio(model_path, text, video_path, audio_output_path)
         elif backend == "beats":
             result = run_beats(model_path, audio_path)
         else:
@@ -299,7 +309,18 @@ def infer(
         import traceback
         traceback.print_exc()
 
-    # 保存结果
+    # 对于音频生成，直接返回音频路径（框架通过 OutputOrganizer 处理元数据）
+    if is_audio_generation:
+        if result.get("success"):
+            print(f"✓ {backend} inference completed")
+            print(f"  Inference time: {result.get('inference_time_sec', 'N/A')}s")
+            print(f"  Audio saved to: {audio_output_path}")
+            return audio_output_path
+        else:
+            print(f"✗ {backend} inference failed: {result.get('error')}")
+            return ""
+    
+    # 对于 beats（音频理解），保存 JSON 结果
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
     with open(output, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False)
@@ -308,8 +329,6 @@ def infer(
     if result.get("success"):
         print(f"✓ {backend} inference completed")
         print(f"  Inference time: {result.get('inference_time_sec', 'N/A')}s")
-        if result.get("output_audio"):
-            print(f"  Audio saved to: {result['output_audio']}")
     else:
         print(f"✗ {backend} inference failed: {result.get('error')}")
 

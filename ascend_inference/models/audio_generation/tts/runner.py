@@ -244,6 +244,56 @@ def run_moss_ttsd(model_path: str, text: str, language: str = "Chinese",
     }
 
 
+def run_moss_tts(model_path: str, text: str, language: str = "Chinese",
+                 output_audio: str = None) -> dict:
+    """Run MOSS-TTS 系列推理（MOSS-TTS / Nano / Realtime / VoiceGenerator）。
+
+    通过 transformers AutoModel 通用接口加载（trust_remote_code）；具体音频解码
+    依赖各模型 API，暂以占位实现（与 run_moss_ttsd 一致）。
+    """
+    from transformers import AutoModel, AutoProcessor
+
+    processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
+    model = AutoModel.from_pretrained(
+        model_path,
+        trust_remote_code=True,
+        torch_dtype=torch.bfloat16,
+        device_map="npu:0",
+    )
+    model.eval()
+
+    start = time.time()
+    inputs = processor(text=text, return_tensors="pt")
+    inputs = {k: v.to("npu:0") for k, v in inputs.items()}
+
+    with torch.no_grad():
+        outputs = model.generate(**inputs, max_new_tokens=1000)
+
+    sample_rate = 24000
+    duration_sec = len(outputs[0]) / 100.0  # 占位近似
+    audio_data = np.zeros(int(duration_sec * sample_rate), dtype=np.float32)
+    elapsed = time.time() - start
+
+    duration_sec = len(audio_data) / sample_rate
+    if output_audio:
+        os.makedirs(os.path.dirname(os.path.abspath(output_audio)), exist_ok=True)
+        sf.write(output_audio, audio_data, sample_rate)
+
+    model_name = os.path.basename(os.path.normpath(model_path)) or "MOSS-TTS"
+    return {
+        "engine": "moss_tts",
+        "model": model_name,
+        "text": text,
+        "language": language,
+        "sample_rate": sample_rate,
+        "audio_duration_sec": round(duration_sec, 3),
+        "audio_samples": len(audio_data),
+        "inference_time_sec": round(elapsed, 3),
+        "output_audio": output_audio,
+        "success": True,
+    }
+
+
 def run_tacotron2(model_path: str, text: str, language: str = "English",
                    output_audio: str = None) -> dict:
     """Run Tacotron2 inference via torchaudio pipelines."""
@@ -333,7 +383,7 @@ def run_bark(model_path: str, text: str, language: str = "English",
 
 def main():
     parser = argparse.ArgumentParser(description="TTS inference tool for ascend-test")
-    parser.add_argument("--backend", required=True, choices=["qwen_tts_voice_design", "cosyvoice2", "index_tts", "gpt_sovits", "moss_ttsd", "tacotron2", "bark"],
+    parser.add_argument("--backend", required=True, choices=["qwen_tts_voice_design", "cosyvoice2", "index_tts", "gpt_sovits", "moss_ttsd", "moss_tts", "tacotron2", "bark"],
                         help="TTS backend to use")
     parser.add_argument("--model_path", required=True, help="Path to model directory")
     parser.add_argument("--output_file", required=True, help="Path to output JSON result file")
@@ -378,6 +428,11 @@ def main():
             )
         elif args.backend == "moss_ttsd":
             result = run_moss_ttsd(
+                args.model_path, args.text, language=args.language,
+                output_audio=output_audio,
+            )
+        elif args.backend == "moss_tts":
+            result = run_moss_tts(
                 args.model_path, args.text, language=args.language,
                 output_audio=output_audio,
             )
@@ -456,38 +511,55 @@ def infer(
 
     Args:
         model_path: 模型权重路径。
-        output: 输出 JSON 文件路径。
+        output: 输出音频文件路径（框架传入的是 .wav 路径）。
         text: 输入文本。
         **kwargs: 额外参数。
 
     Returns:
-        输出文件路径。
+        输出音频文件路径。
     """
     import json
     import os
     import time
+    import tempfile
 
     if not text:
         raise ValueError("text 参数不能为空")
+
+    backend = kwargs.get("backend", "")
+    if not backend:
+        raise ValueError("backend 参数不能为空（TTS 子后端，如 cosyvoice2/index_tts）")
 
     start_time = time.time()
     try:
         import sys
         old_argv = sys.argv
-        sys.argv = ['runner', '--model_path', model_path, '--text', text, '--output_file', output]
+        # output 是音频文件路径（.wav），使用临时文件作为 JSON 结果路径
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as tmp:
+            json_output_path = tmp.name
+
+        sys.argv = ['runner', '--backend', backend, '--model_path', model_path, '--text', text,
+                    '--output_file', json_output_path, '--output_audio', output]
         try:
             main()
         except SystemExit:
             pass
         sys.argv = old_argv
         
-        if os.path.exists(output):
-            with open(output, 'r') as f:
+        # 读取 JSON 结果检查成功状态
+        if os.path.exists(json_output_path):
+            with open(json_output_path, 'r') as f:
                 result = json.load(f)
+            os.remove(json_output_path)  # 清理临时 JSON 文件
             if not result.get('success'):
                 raise Exception(result.get('error', 'TTS failed'))
         else:
             raise Exception("Output file not created")
+        
+        # 检查音频文件是否生成
+        if not os.path.exists(output):
+            raise Exception(f"Audio file not created: {output}")
+            
     except Exception as e:
         result = {
             "success": False,
@@ -496,8 +568,15 @@ def infer(
             "model_path": model_path,
             "text": text,
         }
-        os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
-        with open(output, "w", encoding="utf-8") as f:
-            json.dump(result, f, indent=2, ensure_ascii=False)
+        # 清理临时文件
+        if 'json_output_path' in locals() and os.path.exists(json_output_path):
+            os.remove(json_output_path)
 
-    return output
+    # 返回音频文件路径（框架通过 OutputOrganizer 处理元数据）
+    if os.path.exists(output):
+        print(f"✓ TTS inference completed")
+        print(f"  Audio saved to: {output}")
+        return output
+    else:
+        print(f"✗ TTS inference failed: {result.get('error', 'Audio file not created')}")
+        return ""

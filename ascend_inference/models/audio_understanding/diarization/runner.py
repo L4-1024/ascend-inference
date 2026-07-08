@@ -195,46 +195,41 @@ def infer(
         model_path: 模型权重路径。
         output: 输出 JSON 文件路径。
         input_file: 输入音频文件路径。
-        **kwargs: 额外参数。
+        **kwargs: 额外参数（backend: pyannote/diarizen）。
 
     Returns:
-        输出文件路径。
+        输出 JSON 文件路径。
     """
     import json
     import os
-    import time
 
     if not input_file:
         raise ValueError("input_file 参数不能为空")
 
-    start_time = time.time()
+    backend = kwargs.get("backend", "pyannote")
+
     try:
         import sys
         old_argv = sys.argv
-        sys.argv = ['runner', '--model_path', model_path, '--audio_file', input_file, '--output_file', output]
+        sys.argv = ['runner', '--backend', backend, '--model_path', model_path,
+                    '--audio_file', input_file, '--output_file', output]
         try:
             main()
         except SystemExit:
             pass
         sys.argv = old_argv
-        
-        if os.path.exists(output):
-            with open(output, 'r') as f:
-                result = json.load(f)
-            if not result.get('success'):
-                raise Exception(result.get('error', 'Diarization failed'))
-        else:
-            raise Exception("Output file not created")
+
+        if not os.path.exists(output):
+            raise Exception("输出 JSON 未生成")
+        with open(output, 'r') as f:
+            result = json.load(f)
+        if not result.get('success'):
+            raise Exception(result.get('error', 'Diarization failed'))
     except Exception as e:
-        result = {
-            "success": False,
-            "error": str(e),
-            "engine": "diarization",
-            "model_path": model_path,
-            "input_file": input_file,
-        }
         os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
         with open(output, "w", encoding="utf-8") as f:
-            json.dump(result, f, indent=2, ensure_ascii=False)
+            json.dump({"success": False, "error": str(e), "engine": "diarization"},
+                      f, ensure_ascii=False, indent=2)
+        raise
 
     return output

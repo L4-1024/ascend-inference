@@ -10,6 +10,7 @@ import logging
 import os
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -49,8 +50,8 @@ def infer(
 
     Args:
         model_path: 模型权重路径。
-        output: 输出目录路径。
-        prompt: 文本提示（与 prompt_file 二选一）。
+        output: 输出图像文件路径（offline runner 约定：文件路径而非目录）。
+        prompt: 文本提示（与 prompt_file 二选一；给定时写入临时提示词文件）。
         prompt_file: 提示词文件路径。
         prompt_lang: 提示词语言。
         aspect_ratio: 宽高比。
@@ -58,7 +59,7 @@ def infer(
         device_id: NPU 设备 ID。
 
     Returns:
-        输出目录路径。
+        输出图像文件路径。
     """
     thirdparty_root = _resolve_thirdparty_root()
     qwen_image_root = os.path.join(thirdparty_root, "Qwen-Image")
@@ -73,14 +74,25 @@ def infer(
     os.environ.setdefault("UNCOND_CACHE", "1")
     os.environ.setdefault("PYTORCH_NPU_ALLOC_CONF", "expandable_segments:True")
 
-    os.makedirs(output, exist_ok=True)
+    # output 是文件路径：用其父目录作为 run.py 的 output_dir，最后把生成图重命名到 output
+    output = os.path.abspath(output)
+    output_dir = os.path.dirname(output)
+    os.makedirs(output_dir, exist_ok=True)
 
-    # 如果没有指定 prompt_file，使用默认的 prompts.txt
+    # 解析提示词来源：显式 prompt_file > prompt（写临时文件）> 兜底 prompts.txt
+    tmp_prompt = ""
     if not prompt_file:
-        pkg_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        default_prompts = os.path.join(os.path.dirname(pkg_root), "assets", "prompts.txt")
-        if os.path.isfile(default_prompts):
-            prompt_file = default_prompts
+        if prompt:
+            fd, tmp_prompt = tempfile.mkstemp(suffix=".txt", dir=output_dir, text=True)
+            os.close(fd)
+            with open(tmp_prompt, "w", encoding="utf-8") as f:
+                f.write(prompt)
+            prompt_file = tmp_prompt
+        else:
+            pkg_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            default_prompts = os.path.join(os.path.dirname(pkg_root), "assets", "prompts.txt")
+            if os.path.isfile(default_prompts):
+                prompt_file = default_prompts
 
     cmd = [
         sys.executable,
@@ -90,13 +102,35 @@ def infer(
         "--aspect_ratio", aspect_ratio,
         "--num_inference_steps", str(num_inference_steps),
         "--prompt_lang", prompt_lang,
-        "--output_dir", output,
+        "--output_dir", output_dir,
     ]
 
     if prompt_file:
         cmd.extend(["--prompt_file", prompt_file])
 
     logger.info(f"执行 Qwen-Image: {' '.join(cmd)}")
-    result = subprocess.run(cmd, check=True)
-    logger.info(f"输出已保存: {output}")
+    try:
+        subprocess.run(cmd, check=True)
+    finally:
+        if tmp_prompt and os.path.isfile(tmp_prompt):
+            os.remove(tmp_prompt)
+
+    # 定位生成的图像：output_dir 中最新的图像文件（排除提示词文件）
+    image_exts = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+    prompt_abs = os.path.abspath(prompt_file) if prompt_file else ""
+    candidates = [
+        os.path.join(output_dir, f)
+        for f in os.listdir(output_dir)
+        if f.lower().endswith(image_exts)
+        and os.path.abspath(os.path.join(output_dir, f)) != prompt_abs
+    ]
+    if not candidates:
+        raise FileNotFoundError(f"Qwen-Image 未在 {output_dir} 生成图像")
+    generated = max(candidates, key=os.path.getmtime)
+
+    # 重命名到期望的输出路径
+    if os.path.abspath(generated) != os.path.abspath(output):
+        os.replace(generated, output)
+
+    logger.info(f"图像已保存: {output}")
     return output
