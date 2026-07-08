@@ -156,14 +156,21 @@ class TestModelMetadata(unittest.TestCase):
     def test_clear_model_cache(self):
         """测试清空模型缓存"""
         # 这个函数主要是清空全局变量和删除文件，这里只测试是否能正常执行
-        try:
-            clear_model_cache()
-            # 如果执行到这里，说明没有异常
-            success = True
-        except Exception:
-            success = False
-
-        self.assertTrue(success)
+        # 将缓存文件指向临时路径，避免删除真实的 configs/model_meta.json
+        from ascend_inference.core import model_metadata
+        import tempfile
+        tmp_cache = os.path.join(tempfile.gettempdir(), "_test_model_meta.json")
+        with patch.object(model_metadata, "_MODEL_CACHE_FILE", tmp_cache):
+            # 写入哨兵文件，使 os.remove 有文件可删
+            with open(tmp_cache, "w") as f:
+                f.write("{}")
+            try:
+                clear_model_cache()
+                success = True
+            except Exception:
+                success = False
+            self.assertTrue(success)
+            self.assertFalse(os.path.exists(tmp_cache))
 
 if __name__ == "__main__":
     unittest.main()
