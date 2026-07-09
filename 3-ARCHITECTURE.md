@@ -2,35 +2,41 @@
 
 ## 工程定位
 
-**ascend-inference** 是昇腾 NPU 上的**单模型推理能力层**，提供最优开箱即用的模型推理体验。
+**ascend-inference** 构建昇腾 NPU 上的**模型资源池**，将 98 主流模型抽象为标准化的可调度资源，提供按需推理能力。
 
 **核心职责**：
 
-- 封装各类模型在昇腾 NPU 上的推理逻辑
-- 提供最优参数配置（从配置文件自动加载）
-- 环境自适应（补丁自动检测和应用）
-- 提供 `run` CLI 命令，支持单模型快速推理和服务启动
+- 将模型能力封装为标准资源，屏蔽底层推理技术栈差异
+- 提供声明式配置，实现零配置推理交付
+- 环境自适应：补丁系统自动检测软件版本并应用适配补丁
+- 自动化运维：权重下载、健康检查、冒烟测试、元数据同步
 - **不包含**：测试验证、精度测试、性能测试、跨模型编排
 
 **依赖方向**：被 ascend-test 依赖，但不依赖 ascend-test。
+
+**当前聚焦**：音视频领域全流程模型供给（数据 → 训练 → 推理 → 评测）
+
+**未来演进**：面向行业场景，提供模型组合方案，调用方只需声明"需要什么能力"，无需关心底层技术栈。
 
 ***
 
 ## 概念分层
 
-ascend-inference 定义了三个核心概念，与 ascend-test 保持一致：
+ascend-inference 定义了三个核心概念，构建模型资源池的抽象体系：
 
 | 概念 | 枚举 | 说明 | 示例 |
 |------|------|------|------|
-| **Engine** | `vllm`, `sglang`, `torch`, `onnx` | 推理技术栈 | vLLM 推理引擎 |
-| **Backend** | `server`, `offline` | 推理执行模式 | 服务端 HTTP 模式 |
-| **Domain** | `llm`, `vision_language`, `image_generation`, ... | 模型能力域 | 自然语言处理 |
+| **Engine** | `vllm`, `sglang`, `torch`, `onnx` | 推理技术栈（对调用方透明） | vLLM 推理引擎 |
+| **Backend** | `server`, `offline` | 推理执行模式（自动选择） | 服务端 HTTP 模式 |
+| **Domain** | `llm`, `vision_language`, `image_generation`, ... | 模型能力域（调用方视角） | 自然语言处理 |
+
+**关键设计**：调用方通过 Domain（能力域）选择资源，Engine（技术栈）由资源池自动调度。
 
 ## CLI 设计
 
 ### `run` 命令
 
-`run` 命令聚焦单模型推理，提供最优开箱即用体验。
+`run` 命令是资源池的统一入口，提供按需推理和资源管理能力。
 
 **命令格式**：
 
@@ -40,49 +46,42 @@ run -e <engine> [options] <model_spec>
 
 **核心能力**：
 
-- 查询指定引擎下的模型列表（带序号）
-- 通过序号或名称选择单个模型
-- 启动推理服务（`--server`）或执行单次推理
-- 冒烟测试（`--smoke`）和全量检查（`--check`）
-- 所有参数从配置文件自动加载，**不支持用户自定义参数**
+- 查询资源池中的模型列表（带序号）
+- 通过序号或名称按需调用模型
+- 冒烟测试（`--smoke`）和全量健康检查（`--check`）
+- 自动补全缺失资源（`--download`）
+- 所有参数从声明式配置自动加载
 
 **使用示例**：
 
 ```bash
-# 查询模型列表
+# 查询资源池
 run -e vllm --list
-run -e vllm -d llm --list  # 按域过滤
+run -e vllm -d llm --list  # 按能力域过滤
 
-# 运行单个模型
+# 按需调用
 run -e vllm 1              # 通过序号
 run -e vllm qwen3.5-27b    # 通过名称
 
-# 启动推理服务
-run -e vllm qwen3.5-27b --server
-
-# 冒烟测试（跨所有引擎）
-run --smoke
-
-# 全量检查（权重/输入文件完整性）
-run --check
-
-# 自动下载缺失权重
-run --check --download
+# 资源池管理
+run --smoke                # 冒烟测试
+run --check                # 全量检查
+run --check --download     # 自动补全缺失资源
 ```
 
 **设计原则**：
 
-- **零配置**：所有参数从配置文件读取，用户无需指定复杂参数
-- **快速验证**：支持通过序号快速选择和运行模型
-- **服务启动**：支持启动推理服务供外部调用
+- **零配置**：所有参数从配置文件读取，调用方无需指定复杂参数
+- **快速验证**：支持通过序号快速调用模型
+- **自动化运维**：内置健康检查和资源补全能力
 
 ### 与 ascend-test 的 CLI 对比
 
 | 维度 | ascend-inference (`run`) | ascend-test (`run_test`) |
 |------|-------------------------|-------------------------|
-| **定位** | 单模型推理 | 综合测试验证 |
-| **参数** | 从配置文件自动加载 | 支持测试相关参数 |
-| **能力** | 推理、服务启动 | 推理验证、精度测试、性能测试 |
+| **定位** | 模型资源池入口 | 综合测试验证 |
+| **参数** | 从配置自动加载 | 支持测试相关参数 |
+| **能力** | 按需推理、资源管理 | 推理验证、精度测试、性能测试 |
 | **输出** | 推理结果 | 测试报告 |
 | **用户** | 开发者、运维 | QA、性能工程师 |
 
@@ -90,16 +89,31 @@ run --check --download
 
 ## 设计原则
 
-### 1. 执行模式是第一抽象
+### 1. 能力域是第一抽象
 
-模型推理按执行模式分为两类：
+模型按能力域（Domain）组织，调用方通过能力域选择资源：
 
-| 模式            | 特征                   | 典型场景              |
-| ------------- | -------------------- | ----------------- |
-| **Server 模式** | 启动 HTTP 服务，通过 API 调用 | vLLM/SGLang 推理引擎  |
-| **Offline 模式** | 一次性 Python 执行，直接产出文件 | 图像/视频生成、评测打分、语音处理 |
+| 能力域 | 说明 | 典型场景 |
+|--------|------|----------|
+| `llm` | 大语言模型 | 文本对话、代码生成 |
+| `vision_language` | 视觉语言模型 | 图文理解、OCR |
+| `omni` | 全模态模型 | 多模态对话 |
+| `image_generation` | 图像生成 | 文生图 |
+| `video_generation` | 视频生成 | 文生视频 |
+| `audio_generation` | 音频生成 | TTS、语音合成 |
+| `audio_understanding` | 音频理解 | ASR、说话人日志 |
+| `scoring` | 评测打分 | 质量评估、一致性检测 |
 
-### 2. 声明式模型规格
+### 2. 执行模式自动选择
+
+资源池根据 Engine 自动选择执行模式：
+
+| 模式 | 触发条件 | 特征 |
+|------|----------|------|
+| **Server** | vLLM / SGLang | 自动启动 HTTP 服务，通过 API 调用 |
+| **Offline** | torch | 一次性 Python 执行，直接产出文件 |
+
+### 3. 声明式模型规格
 
 每个模型通过 `ModelSpec` 声明式定义，包含：
 
@@ -108,11 +122,11 @@ run --check --download
 - I/O 契约（input_schema, output_schema）
 - 运行参数（default_args, num_cards）
 
-新增模型只需实现推理函数 + 添加声明，无需写 bash 脚本或修改框架代码。
+新增模型只需添加 JSON 配置 + 推理入口，2 步完成资源池扩展。
 
-### 3. 标准化 I/O 契约
+### 4. 标准化 I/O 契约
 
-所有模型遵循统一的输入输出规范：
+所有模型遵循统一的输入输出规范，确保调用方与实现解耦：
 
 **输入模式**：
 
@@ -129,7 +143,7 @@ run --check --download
 
 I/O 契约与 Domain 自动匹配（`get_schema_for_domain()`），无需 per-model-type 硬编码。
 
-### 4. 推理实现与框架解耦
+### 5. 推理实现与框架解耦
 
 ascend-inference 不感知测试框架的存在。它只提供：
 
@@ -137,7 +151,7 @@ ascend-inference 不感知测试框架的存在。它只提供：
 - 模型配置（vLLM/SGLang JSON）
 - 补丁和第三方依赖
 
-测试框架通过 CLI 或 Python API 调用推理能力，ascend-inference 不关心调用方是谁。
+测试框架通过 CLI 或 Python API 调用资源池，ascend-inference 不关心调用方是谁。
 
 ***
 
@@ -145,22 +159,22 @@ ascend-inference 不感知测试框架的存在。它只提供：
 
 ```
 ascend-inference/
-├── configs/                        # 引擎服务配置（与代码分离）
+├── configs/                        # 声明式模型配置（98 JSON）
 │   ├── global.json                # 全局路径配置 (models/outputs/media_eval_models)
 │   ├── model_meta.json            # 模型元数据缓存（ModelScope）
 │   ├── vllm/
-│   │   ├── llm/                   # LLM 模型配置 JSON (26 个模型)
-│   │   ├── vision_language/       # VLM 模型配置 JSON (6 个模型)
-│   │   └── omni/                  # Omni 模型配置 JSON (3 个模型)
+│   │   ├── llm/                   # LLM 模型配置 (26 个模型)
+│   │   ├── vision_language/       # VLM 模型配置 (6 个模型)
+│   │   └── omni/                  # Omni 模型配置 (3 个模型)
 │   ├── sglang/
-│   │   ├── llm/                   # LLM 模型配置 JSON (7 个模型)
-│   │   └── vision_language/       # VLM 模型配置 JSON (1 个模型)
+│   │   ├── llm/                   # LLM 模型配置 (7 个模型)
+│   │   └── vision_language/       # VLM 模型配置 (1 个模型)
 │   └── torch/                     # PyTorch 原生推理
 │       ├── image_generation/      # 图像生成 (2 个模型)
 │       ├── video_generation/      # 视频生成 (5 个模型)
 │       ├── audio_generation/      # 音频生成/TTS (15 个模型)
 │       ├── audio_understanding/   # 音频理解/ASR (10 个模型)
-│       └── scoring/               # 评测打分 (22 个 scorer)
+│       └── scoring/               # 评测打分 (23 个 scorer)
 │
 ├── ascend_inference/              # Python 包
 │   ├── api.py                     # 公共 API 层（配置/模型/元数据 API）
@@ -175,8 +189,8 @@ ascend-inference/
 │   │   ├── paths.py               # 配置路径解析 + GlobalConfig
 │   │   ├── env.py                 # NPU 环境配置管理
 │   │   ├── model_metadata.py      # 模型元数据缓存（ModelScope 抓取 + 本地缓存）
-│   │   ├── checker.py             # 权重/输入文件检查
-│   │   ├── auto_downloader.py     # 自动模型下载
+│   │   ├── checker.py             # 全量健康检查
+│   │   ├── auto_downloader.py     # 权重自动下载
 │   │   └── output_organizer.py    # 输出目录组织
 │   │
 │   ├── backends/                  # 执行后端
@@ -254,7 +268,7 @@ ascend-inference/
 class ModelSpec:
     name: str                    # 唯一标识
     model_id: str                # ModelScope/HuggingFace ID
-    domain: str                  # 能力域
+    domain: str                  # 能力域（调用方视角）
     backend: Literal["server", "offline"]
     entry: str                   # 推理入口模块路径
     input_schema: InputSchema    # 输入契约
@@ -262,7 +276,7 @@ class ModelSpec:
     env: dict[str, str]          # 环境变量
     default_args: dict[str, Any] # 默认推理参数
     num_cards: int = 1           # 所需 NPU 卡数
-    engine: str | None = None    # 引擎名称 (server 模式)
+    engine: str | None = None    # 引擎名称（对调用方透明）
 ```
 
 ### I/O 契约 (`core/io.py`)
@@ -280,7 +294,7 @@ class OutputMode(Enum):
     FILE_AND_JSON = "both"     # 文件 + JSON 元数据 (TTS)
 ```
 
-`get_schema_for_domain(domain)` 根据域自动匹配 I/O Schema。
+`get_schema_for_domain(domain)` 根据能力域自动匹配 I/O Schema。
 
 ### 执行后端 (`backends/`)
 
@@ -302,14 +316,14 @@ ascend-test (验证框架)
   ├── 编排: ServerOrchestrator / BatchOrchestrator
   ├── 验证: ApiValidator / FileValidator / JsonValidator
   ├── 报告: Markdown / JSON
-  └── 调用 → ascend-inference (推理能力层)
+  └── 调用 → ascend-inference (资源层)
                ├── Server 模式: 读取 configs/*.json → 启动 vLLM/SGLang 服务
                └── Offline 模式: import 推理模块 → 调用 infer()
 ```
 
 | 能力 | ascend-inference | ascend-test |
 | --- | --- | --- |
-| 推理执行    | ✅                | ❌           |
+| 按需推理    | ✅                | ❌           |
 | 参数配置    | ✅                | ❌           |
 | 补丁管理    | ✅                | ❌           |
 | 测试验证    | ❌                | ✅           |
@@ -321,7 +335,7 @@ ascend-test (验证框架)
 
 ### 调用方式
 
-ascend-test 通过以下方式调用 ascend-inference：
+ascend-test 通过以下方式调用资源池：
 
 1. **Offline 模式**：`subprocess` 调用 `python -m ascend_inference --module ...`
 2. **Server 模式**：读取 `configs.*` 中的 JSON 配置，启动服务
@@ -354,6 +368,12 @@ ascend-inference 通过补丁系统实现环境自适应。启动时自动检测
 ***
 
 ## 设计决策记录
+
+### 为什么用能力域抽象而非技术栈？
+
+调用方关心的是"需要什么能力"（如语音识别、视频生成），而非"用什么技术栈实现"（vLLM、SGLang 还是 PyTorch）。
+
+**决策**：通过 Domain（能力域）组织模型，Engine（技术栈）由资源池自动调度。
 
 ### 为什么不用 bash 脚本？
 
@@ -414,10 +434,10 @@ VllmRunner 和 SGLangRunner 90% 代码重复：启动服务 → 等待就绪 →
 
 ## 总结
 
-ascend-inference 通过以下设计实现高内聚、低耦合：
+ascend-inference 通过以下设计实现模型资源池的标准化交付：
 
-1. **执行模式抽象**：Server/Offline 两种后端覆盖所有场景
-2. **声明式模型规格**：新增模型只需实现推理函数 + 添加配置
+1. **能力域抽象**：调用方通过 Domain 选择资源，Engine 由资源池自动调度
+2. **声明式模型规格**：新增模型只需添加 JSON 配置，2 步完成资源池扩展
 3. **标准化 I/O 契约**：验证策略自动适配，无需硬编码
 4. **推理与测试解耦**：ascend-inference 不感知测试框架
 5. **环境自适应**：补丁系统自动匹配软件版本
@@ -428,3 +448,4 @@ ascend-inference 通过以下设计实现高内聚、低耦合：
 - 消除 60+ bash 脚本
 - 合并 VllmRunner + SGLangRunner 90% 重复代码
 - 模型推理能力可独立复用（不依赖测试框架）
+- 为未来行业级模型组合方案奠定基础

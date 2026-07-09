@@ -4,7 +4,7 @@
 
 **昇腾 NPU 模型资源池 — 按需推理 · 行业组合 · 全栈供给**
 
-`ascend-inference` 构建昇腾 NPU 上的**模型资源池**，将 95+ 主流模型抽象为标准化的可调度资源，提供按需推理能力。当前聚焦**音视频领域**，为数据、训练、推理、评测全流程提供模型供给；未来面向各行各业，提供行业级的模型组合方案，屏蔽底层推理技术栈的复杂性。
+`ascend-inference` 构建昇腾 NPU 上的**模型资源池**，将 98 个主流模型抽象为标准化的可调度资源，提供按需推理能力。当前聚焦**音视频领域**，为数据、训练、推理、评测全流程提供模型供给；未来面向各行各业，提供行业级的模型组合方案，屏蔽底层推理技术栈的复杂性。
 
 ---
 
@@ -14,7 +14,7 @@
 当前阶段                          未来演进
 ─────────────────────────────────────────────────────────
 模型资源池                        行业解决方案
-  ├─ 95+ 模型标准化封装              ├─ 音视频行业方案
+  ├─ 98 模型标准化封装              ├─ 音视频行业方案
   ├─ 按需推理，零配置交付             ├─ 智能驾驶方案
   └─ 环境自适应，跨版本兼容           ├─ 智能制造方案
                                      └─ ...
@@ -33,7 +33,7 @@
 | **数据** | ASR、说话人日志、音频理解 | 语音转写、说话人分离、音频内容理解 |
 | **训练** | Embedding、Reward Model | 向量检索、偏好对齐 |
 | **推理** | LLM、VLM、TTS、图像/视频生成 | 文本对话、图文理解、语音合成、内容生成 |
-| **评测** | 22 个 Scorer（视频/音频/音视频同步） | 质量评估、一致性检测、同步校验 |
+| **评测** | 23 个 Scorer（视频/音频/音视频同步） | 质量评估、一致性检测、同步校验 |
 
 ---
 
@@ -41,7 +41,7 @@
 
 | 能力 | 说明 |
 |------|------|
-| **模型资源池化** | 95+ 模型封装为标准化资源，按需调用，零配置交付 |
+| **模型资源池化** | 98 模型封装为标准化资源，按需调用，零配置交付 |
 | **能力域抽象** | 8 大能力域（LLM/VLM/Omni/图像/视频/音频/评测），屏蔽底层技术栈 |
 | **智能环境适配** | 补丁系统自动检测软件版本，跨 CANN/PyTorch/vLLM/SGLang 无缝运行 |
 | **自动化运维** | 权重自动下载、环境冒烟测试、全量健康检查，降低运维成本 |
@@ -120,7 +120,7 @@ ascend-docker (环境层)
 ascend-inference (资源层)
   ├── 启动时自动检测环境版本
   ├── 应用匹配的适配补丁
-  └── 提供 95+ 模型的标准资源
+  └── 提供 98 模型的标准资源
         ↓
 ascend-test (验证层)
   ├── 调用资源池执行推理
@@ -239,7 +239,7 @@ ascend-test (验证层)
 | DiariZen | `configs.torch.audio_understanding.diarizen` | 1 |
 | Speaker-Diarization-3.1 | `configs.torch.audio_understanding.speaker-diarization-31` | 1 |
 
-### Scoring — torch（22 个评测模型）
+### Scoring — torch（23 个评测模型）
 
 | 类别 | Scorer | 配置 |
 |------|--------|------|
@@ -254,12 +254,12 @@ ascend-test (验证层)
 
 ```
 ascend-inference/
-├── configs/                        # 声明式模型配置（95+ JSON）
+├── configs/                        # 声明式模型配置（98 JSON）
 │   ├── global.json                # 全局路径配置
-│   ├── vllm/                      # vLLM: llm/ vision_language/ omni/
-│   ├── sglang/                    # SGLang: llm/ vision_language/
-│   └── torch/                     # PyTorch: image_generation/ video_generation/
-│                                  #          audio_generation/ audio_understanding/ scoring/
+│   ├── vllm/                      # vLLM: llm(26)/ vision_language(6)/ omni(3)
+│   ├── sglang/                    # SGLang: llm(7)/ vision_language(1)
+│   └── torch/                     # PyTorch: image_generation(2)/ video_generation(5)/
+│                                  #          audio_generation(15)/ audio_understanding(10)/ scoring(23)/
 │
 ├── ascend_inference/              # Python 包
 │   ├── core/                      # 核心抽象层
@@ -279,7 +279,7 @@ ascend-inference/
 │   ├── models/                    # 模型推理实现
 │   │   ├── image_generation/      # GLM-Image, Qwen-Image
 │   │   ├── video_generation/      # MOVA, Wan2.1/2.2
-│   │   ├── scoring/               # 22 个 Scorer（video/audio/av_sync/reward）
+│   │   ├── scoring/               # 23 个 Scorer（video/audio/av_sync/reward）
 │   │   ├── audio_generation/      # TTS / 语音增强 / 全功能语音
 │   │   └── audio_understanding/   # ASR / 说话人日志
 │   │
