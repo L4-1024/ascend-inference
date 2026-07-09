@@ -1,134 +1,78 @@
 [
-    {
+  {
+    "software": {"name": "vllm", "version": "0.14.1+empty"},
+    "env": "ascend-infer",
+    "patches": [
+      {
         "id": "minimax-2.5",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "vllm",
-                    "version": "0.14.1+empty"
-                },
-                "patches": [
-                    "0001-MiniMax-M2-adapt-Ascend-fp8-loading-and-qk-norm-path.patch"
-                ]
-            }
-        ]
-    },
-    {
+        "patches": ["0001-MiniMax-M2-adapt-Ascend-fp8-loading-and-qk-norm-path.patch"]
+      },
+      {
         "id": "deepseek-ocr2",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "vllm",
-                    "version": "0.14.1+empty"
-                },
-                "patches": [
-                    "33165.diff",
-                    "33642.diff"
-                ]
-            }
-        ]
-    },
-    {
+        "patches": ["33165.diff", "33642.diff"]
+      },
+      {
         "id": "qwen3.5-27b",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "vllm",
-                    "version": "0.14.1+empty"
-                },
-                "patches": [
-                    "0001-Fix-Qwen3.5-27B-config-on-Ascend.diff",
-                    "0002-Support-hybrid-attention-for-Qwen3.5-27B.diff",
-                    "0003-Skip-MTP-weights-for-Qwen3.5-27B.diff"
-                ]
-            }
+        "patches": [
+          "0001-Fix-Qwen3.5-27B-config-on-Ascend.diff",
+          "0002-Support-hybrid-attention-for-Qwen3.5-27B.diff",
+          "0003-Skip-MTP-weights-for-Qwen3.5-27B.diff"
         ]
-    },
-    {
+      },
+      {
         "id": "qwen3.5-0.8b",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "vllm",
-                    "version": "0.14.1+empty"
-                },
-                "patches": [
-                    "full.patch"
-                ]
-            },
-            {
-                "software": {
-                    "name": "vllm-ascend",
-                    "version": "0.14.0rc1"
-                },
-                "patches": [
-                    "vllm-ascend.patch"
-                ]
-            }
-        ]
-    },
-    {
+        "patches": ["full.patch"]
+      }
+    ]
+  },
+  {
+    "software": {"name": "vllm-ascend", "version": "0.14.0rc1"},
+    "env": "ascend-infer",
+    "patches": [
+      {
+        "id": "qwen3.5-0.8b",
+        "patches": ["vllm-ascend.patch"]
+      }
+    ]
+  },
+  {
+    "software": {"name": "vllm_ascend", "version": "0.19.1rc2.dev0+gda421afad.d20260519"},
+    "env": "ascend-infer",
+    "patches": [
+      {
         "id": "hunyuan-ocr",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "vllm_ascend",
-                    "version": "0.19.1rc2.dev0+gda421afad.d20260519"
-                },
-                "patches": [
-                    "0001-fix-hunyuan-ocr-startup-and-slot-mapping-fallback.patch"
-                ]
-            }
-        ]
-    },
-    {
+        "patches": ["0001-fix-hunyuan-ocr-startup-and-slot-mapping-fallback.patch"]
+      }
+    ]
+  },
+  {
+    "software": {"name": "sglang", "version": "0.5.11"},
+    "env": "ascend-infer",
+    "patches": [
+      {
         "id": "torch-npu-apply-all-patches",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "sglang",
-                    "version": "0.5.11"
-                },
-                "patches": [
-                    "0001-use-torch-npu-apply-all-patches-for-profiler.patch"
-                ]
-            }
-        ]
-    },
-    {
+        "patches": ["0001-use-torch-npu-apply-all-patches-for-profiler.patch"]
+      }
+    ]
+  },
+  {
+    "software": {"name": "triton-ascend", "version": "3.2.1"},
+    "env": "ascend-infer",
+    "patches": [
+      {
         "id": "triton-ascend-cann-extension-api",
-        "env": "ascend-infer",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "triton-ascend",
-                    "version": "3.2.1"
-                },
-                "patches": [
-                    "0001-export-cann-extension-vec-ops-from-triton-language.patch"
-                ]
-            }
-        ]
-    },
-    {
+        "patches": ["0001-export-cann-extension-vec-ops-from-triton-language.patch"]
+      }
+    ]
+  },
+  {
+    "software": {"name": "mindiesd", "version": "3.0.0"},
+    "env": "ascend-mind",
+    "patches": [
+      {
         "id": "qwen-image-muls-add-register-fake",
-        "env": "ascend-mind",
-        "software_patches": [
-            {
-                "software": {
-                    "name": "mindiesd",
-                    "version": "3.0.0"
-                },
-                "patches": [
-                    "0001-compat-register-fake-for-muls-add.patch"
-                ]
-            }
-        ]
-    }
+        "patches": ["0001-compat-register-fake-for-muls-add.patch"]
+      }
+    ]
+  }
 ]

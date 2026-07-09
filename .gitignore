@@ -121,3 +121,4 @@ test/*.log
 
 # 游离的 IQA-PyTorch 克隆（已 vendored 到 thirdparty/IQA-PyTorch）
 pip package/
+ascend-sact/ascend-inference/ascend_inference.egg-info/
