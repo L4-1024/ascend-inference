@@ -17,3 +17,10 @@ run = "ascend_inference.__main__:main"
 [tool.setuptools.packages.find]
 include = ["ascend_inference*"]
 exclude = ["ascend_inference.thirdparty*"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

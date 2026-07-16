@@ -17,15 +17,21 @@ from ascend_inference.core.types import (
 )
 from ascend_inference.core.paths import GlobalConfig, get_global_config
 from ascend_inference.core.model_metadata import (
-    get_model_release_date,
+    get_model_release_date as _orig_get_model_release_date,
     get_model_meta_from_config,
     set_model_meta_in_config,
     fetch_and_update_model_meta,
     update_all_model_meta,
-    validate_model_exists,
-    get_model_url,
+    validate_model_exists as _orig_validate_model_exists,
+    get_model_url as _orig_get_model_url,
 )
 
+
+
+# ── Labels 词汇表 ──────────────────────────────────────────────────────────
+# labels 是测试/生命周期标签，与 meta.tags（ModelScope 业务标签）区分。
+RESERVED_LABELS = ("broken", "sunset", "deprecated")
+"""保留 labels 词汇：broken（跑不通）、sunset（已下线）、deprecated（已弃用）。"""
 
 # ── 配置 API ─────────────────────────────────────────────────────────────
 
@@ -187,6 +193,8 @@ class ModelInfo:
     """ModelScope/HuggingFace 模型 ID，如 'Qwen/Qwen3.5-27B'。"""
     trust_remote_code: bool = False
     """是否信任远程代码。"""
+    labels: list[str] = field(default_factory=list)
+    """测试/生命周期标签，如 ['broken']、['deprecated']。与 meta.tags 区分。"""
 
     @property
     def model_type(self) -> str:
@@ -205,6 +213,7 @@ class ModelInfo:
             "port": self.port,
             "model_id": self.model_id,
             "trust_remote_code": self.trust_remote_code,
+            "labels": self.labels,
         }
 
 
@@ -299,6 +308,12 @@ def _parse_model_info(config_ref: str) -> ModelInfo:
     num_cards = get_required_cards(config_ref)
     model_id = _get_model_id(config)
 
+    # 读取 labels（测试/生命周期标签）
+    meta = config.get('meta') or {}
+    labels = meta.get('labels', []) if isinstance(meta, dict) else []
+    if not isinstance(labels, list):
+        labels = []
+
     return ModelInfo(
         name=name,
         config_ref=config_ref,
@@ -308,7 +323,128 @@ def _parse_model_info(config_ref: str) -> ModelInfo:
         model_id=model_id,
         port=server.get('port'),
         trust_remote_code=server.get('trust-remote-code', False),
+        labels=labels,
     )
+
+
+
+def get_model_labels(config_ref: str) -> list[str]:
+    """获取模型的测试/生命周期标签。
+
+    便捷 API，等价于 ``get_model_info(config_ref).labels``。
+
+    Args:
+        config_ref: 配置引用字符串。
+
+    Returns:
+        标签列表，如 ``['broken']``。
+    """
+    return get_model_info(config_ref).labels
+
+
+def get_output_schema(config_ref: str) -> "OutputSchema":
+    """获取模型的 OutputSchema（支持 per-config 覆盖）。
+
+    查找顺序：
+    1. config ``meta.output_schema`` 覆盖（字段：mode / expected_extensions / required_json_keys）
+    2. 回退到 ``get_schema_for_domain(domain)`` 的域默认值
+
+    Args:
+        config_ref: 配置引用字符串。
+
+    Returns:
+        OutputSchema 实例。
+    """
+    from ascend_inference.core.io import (
+        OutputSchema, OutputMode, get_schema_for_domain,
+    )
+
+    config_path = get_config_path(config_ref)
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config = json.load(f)
+
+    # 解析 domain
+    parts = config_ref.split(".")
+    domain = parts[2] if len(parts) >= 3 else "unknown"
+
+    # 检查 meta.output_schema 覆盖
+    meta = config.get('meta') or {}
+    override = meta.get('output_schema') if isinstance(meta, dict) else None
+
+    if override and isinstance(override, dict):
+        _, default_output = get_schema_for_domain(domain)
+        mode_str = override.get('mode', default_output.mode.value)
+        try:
+            mode = OutputMode(mode_str)
+        except ValueError:
+            mode = default_output.mode
+        return OutputSchema(
+            mode=mode,
+            expected_extensions=override.get('expected_extensions', default_output.expected_extensions),
+            min_size_bytes=override.get('min_size_bytes', default_output.min_size_bytes),
+            required_json_keys=override.get('required_json_keys', default_output.required_json_keys),
+        )
+
+    # 回退到域默认
+    _, default_output = get_schema_for_domain(domain)
+    return default_output
+
+
+def _resolve_to_model_id(model_id_or_config_ref: str) -> str:
+    """将 config_ref 或 model_id 统一解析为 model_id。
+
+    若入参含 ``.`` 且能解析为配置文件路径，则从 config 中提取 model_id；
+    否则原样返回（视为 model_id）。
+
+    Args:
+        model_id_or_config_ref: model_id 或 config_ref。
+
+    Returns:
+        model_id 字符串。
+    """
+    value = model_id_or_config_ref
+    # 含 . 且不是本地路径 → 尝试作为 config_ref
+    if "." in value and not os.path.isabs(value) and not os.path.isfile(value):
+        try:
+            config_path = get_config_path(value)
+            with open(config_path, "r", encoding="utf-8") as f:
+                config = json.load(f)
+            resolved = _get_model_id(config)
+            if resolved:
+                return resolved
+        except (FileNotFoundError, Exception):
+            pass
+    return value
+
+
+# ── 支持 config_ref 的元数据 API 包装 ────────────────────────────────────
+
+def get_model_release_date(model_id_or_config_ref: str, **kwargs) -> str | None:
+    """获取模型发布时间，同时接受 model_id 或 config_ref。
+
+    若入参含 ``.`` 且能解析为配置，会先提取 model_id 再查询。
+
+    Args:
+        model_id_or_config_ref: model_id（如 ``'Qwen/Qwen3.5-0.8B'``）
+            或 config_ref（如 ``'configs.vllm.llm.qwen3.5-0.8b'``）。
+
+    Returns:
+        发布时间字符串（``'YYYY-MM-DD'``），或 None。
+    """
+    model_id = _resolve_to_model_id(model_id_or_config_ref)
+    return _orig_get_model_release_date(model_id, **kwargs)
+
+
+def validate_model_exists(model_id_or_config_ref: str) -> bool:
+    """验证模型是否存在，同时接受 model_id 或 config_ref。"""
+    model_id = _resolve_to_model_id(model_id_or_config_ref)
+    return _orig_validate_model_exists(model_id)
+
+
+def get_model_url(model_id_or_config_ref: str, **kwargs) -> str:
+    """获取模型 URL，同时接受 model_id 或 config_ref。"""
+    model_id = _resolve_to_model_id(model_id_or_config_ref)
+    return _orig_get_model_url(model_id, **kwargs)
 
 
 # ── 公共 API 导出列表 ────────────────────────────────────────────────────
@@ -326,6 +462,10 @@ __all__ = [
     "ModelInfo",
     "list_models",
     "get_model_info",
+    "get_model_labels",
+    "get_output_schema",
+    # Labels
+    "RESERVED_LABELS",
     # 模型元数据 API
     "get_model_release_date",
     "get_model_meta_from_config",

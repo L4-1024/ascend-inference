@@ -35,6 +35,10 @@ from ascend_inference.api import (
     ModelInfo,
     list_models,
     get_model_info,
+    get_model_labels,
+    get_output_schema,
+    # Labels
+    RESERVED_LABELS,
     # 模型元数据 API
     get_model_release_date,
     get_model_meta_from_config,
@@ -53,7 +57,13 @@ from ascend_inference.core import (
     OutputSchema,
     InputMode,
     OutputMode,
+    get_schema_for_domain,
 )
+
+# ── 稳定契约导出（ascend-test 依赖） ─────────────────────────────────────
+from ascend_inference.backends.server_backend import ServerBackend
+from ascend_inference.core.env import build_process_env
+from ascend_inference.core.output_organizer import OutputOrganizer
 
 __all__ = [
     # 类型定义
@@ -68,6 +78,10 @@ __all__ = [
     "ModelInfo",
     "list_models",
     "get_model_info",
+    "get_model_labels",
+    "get_output_schema",
+    # Labels
+    "RESERVED_LABELS",
     # 模型元数据 API
     "get_model_release_date",
     "get_model_meta_from_config",
@@ -82,4 +96,9 @@ __all__ = [
     "OutputSchema",
     "InputMode",
     "OutputMode",
+    "get_schema_for_domain",
+    # 稳定契约（ascend-test 依赖）
+    "ServerBackend",
+    "build_process_env",
+    "OutputOrganizer",
 ]
