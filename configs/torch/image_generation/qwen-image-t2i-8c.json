@@ -1,7 +1,6 @@
 {
   "env": {
-    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True",
-    "ASCEND_RT_VISIBLE_DEVICES": "0"
+    "PYTORCH_NPU_ALLOC_CONF": "expandable_segments:True"
   },
   "entry": "ascend_inference.models.image_generation.qwen_image",
   "default_args": {
@@ -10,7 +9,7 @@
     "num_inference_steps": 30,
     "prompt_lang": "en"
   },
-  "num_cards": 1,
+  "num_cards": 8,
   "meta": {
     "created_at": "2025-12-30",
     "model_id": "Qwen/Qwen-Image-2512",
