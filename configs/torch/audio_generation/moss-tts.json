@@ -18,6 +18,17 @@
       "text-to-speech"
     ],
     "origin": "modelscope",
-    "url": "https://modelscope.cn/models/openmoss/MOSS-TTS"
+    "url": "https://modelscope.cn/models/openmoss/MOSS-TTS",
+    "output_schema": {
+      "mode": "both",
+      "expected_extensions": [
+        ".wav",
+        ".json"
+      ],
+      "required_json_keys": [
+        "success",
+        "output_audio"
+      ]
+    }
   }
 }

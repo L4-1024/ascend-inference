@@ -18,6 +18,20 @@
       "text-to-speech"
     ],
     "origin": "modelscope",
-    "url": "https://modelscope.cn/models/openmoss/MOSS-TTS-Nano"
+    "url": "https://modelscope.cn/models/openmoss/MOSS-TTS-Nano",
+    "output_schema": {
+      "mode": "both",
+      "expected_extensions": [
+        ".wav",
+        ".json"
+      ],
+      "required_json_keys": [
+        "success",
+        "output_audio"
+      ]
+    },
+    "labels": [
+      "broken"
+    ]
   }
 }

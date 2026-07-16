@@ -16,6 +16,17 @@
     "like_count": 2,
     "tags": [],
     "origin": "modelscope",
-    "url": "https://modelscope.cn/models/openmoss/MOSS-TTSD-v0.5"
+    "url": "https://modelscope.cn/models/openmoss/MOSS-TTSD-v0.5",
+    "output_schema": {
+      "mode": "both",
+      "expected_extensions": [
+        ".wav",
+        ".json"
+      ],
+      "required_json_keys": [
+        "success",
+        "output_audio"
+      ]
+    }
   }
 }

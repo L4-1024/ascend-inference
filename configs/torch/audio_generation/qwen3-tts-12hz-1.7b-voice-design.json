@@ -21,6 +21,17 @@
       "multilingual"
     ],
     "origin": "modelscope",
-    "url": "https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    "url": "https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+    "output_schema": {
+      "mode": "both",
+      "expected_extensions": [
+        ".wav",
+        ".json"
+      ],
+      "required_json_keys": [
+        "success",
+        "output_audio"
+      ]
+    }
   }
 }

@@ -16,6 +16,17 @@
     "like_count": 723,
     "tags": [],
     "origin": "modelscope",
-    "url": "https://modelscope.cn/models/iic/CosyVoice2-0.5B"
+    "url": "https://modelscope.cn/models/iic/CosyVoice2-0.5B",
+    "output_schema": {
+      "mode": "both",
+      "expected_extensions": [
+        ".wav",
+        ".json"
+      ],
+      "required_json_keys": [
+        "success",
+        "output_audio"
+      ]
+    }
   }
 }
