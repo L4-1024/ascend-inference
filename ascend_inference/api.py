@@ -17,6 +17,7 @@ from ascend_inference.core.types import (
 )
 from ascend_inference.core.paths import GlobalConfig, get_global_config
 from ascend_inference.core.model_metadata import (
+    clear_model_cache,
     get_model_release_date as _orig_get_model_release_date,
     get_model_meta_from_config,
     set_model_meta_in_config,
@@ -474,4 +475,5 @@ __all__ = [
     "update_all_model_meta",
     "validate_model_exists",
     "get_model_url",
+    "clear_model_cache",
 ]

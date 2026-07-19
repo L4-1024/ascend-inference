@@ -47,6 +47,7 @@ from ascend_inference.api import (
     update_all_model_meta,
     validate_model_exists,
     get_model_url,
+    clear_model_cache,
 )
 
 # ── 类型导出（供高级用户） ───────────────────────────────────────────────
