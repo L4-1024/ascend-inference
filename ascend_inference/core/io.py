@@ -65,7 +65,7 @@ MIXED_TEXT_FILE_INPUT = InputSchema(
 TEXT_OUTPUT = OutputSchema(mode=OutputMode.TEXT)
 FILE_OUTPUT_IMAGE = OutputSchema(
     mode=OutputMode.FILE,
-    expected_extensions=[".jpg", ".jpeg", ".png", ".bmp"],
+    expected_extensions=[".png", ".jpg", ".jpeg", ".bmp"],
     min_size_bytes=1024,
 )
 FILE_OUTPUT_VIDEO = OutputSchema(

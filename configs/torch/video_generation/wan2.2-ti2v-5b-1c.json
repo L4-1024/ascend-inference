@@ -11,11 +11,11 @@
   "num_cards": 1,
   "meta": {
     "created_at": "2025-07-28",
-    "model_id": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+    "model_id": "Wan-AI/Wan2.2-TI2V-5B",
     "download_count": 9216,
     "like_count": 0,
     "tags": [],
     "origin": "modelscope",
-    "url": "https://modelscope.cn/models/Wan-AI/Wan2.2-TI2V-5B-Diffusers"
+    "url": "https://modelscope.cn/models/Wan-AI/Wan2.2-TI2V-5B"
   }
 }
